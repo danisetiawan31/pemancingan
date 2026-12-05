@@ -20,7 +20,7 @@ export function MemberSection({
           Pilih Member / Tamu
         </span>
         <span className="px-2 py-0.5 rounded-full bg-muted text-xs text-muted-foreground">
-          Kedatangan hari ini
+          Kedatangan aktif
         </span>
       </div>
 

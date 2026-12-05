@@ -27,6 +27,7 @@ import { cn } from "@/utils/utils";
  *   placeholder?: string                     — CommandInput placeholder (default "Cari...")
  *   triggerLabel?: string                    — label on the trigger Button (default "Cari")
  *   emptyMessage?: string                    — shown when results are empty (default "Tidak ada hasil")
+ *   idleMessage?: string                     — shown instead while the query is still empty
  *   disabled?: boolean                       — disables the trigger Button
  *   getItemKey?(item): string|number         — unique key per item; falls back to array index
  *   triggerContent?: ReactNode               — optional JSX to use as trigger (bypasses default Button)
@@ -40,6 +41,7 @@ export function SearchModal({
   triggerLabel = "Cari",
   triggerContent = null,
   emptyMessage = "Tidak ada hasil",
+  idleMessage,
   disabled = false,
   getItemKey,
   title = "Cari",
@@ -48,27 +50,36 @@ export function SearchModal({
   const [query, setQuery] = React.useState("");
   const [results, setResults] = React.useState([]);
   const [loading, setLoading] = React.useState(false);
+  // Query yang hasilnya sedang ditampilkan; null berarti belum pernah mencari.
+  const [searchedQuery, setSearchedQuery] = React.useState(null);
 
   const debounceRef = React.useRef(null);
 
   // Run search whenever query changes (debounced 300 ms)
   React.useEffect(() => {
     if (!open) return;
+    let outdated = false;
 
     clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(async () => {
       setLoading(true);
       try {
         const data = await onSearch(query);
-        setResults(Array.isArray(data) ? data : []);
+        if (!outdated) setResults(Array.isArray(data) ? data : []);
       } catch {
-        setResults([]);
+        if (!outdated) setResults([]);
       } finally {
-        setLoading(false);
+        if (!outdated) {
+          setSearchedQuery(query);
+          setLoading(false);
+        }
       }
     }, 300);
 
-    return () => clearTimeout(debounceRef.current);
+    return () => {
+      outdated = true;
+      clearTimeout(debounceRef.current);
+    };
   }, [query, open, onSearch]);
 
   // Load initial data when modal opens
@@ -77,6 +88,7 @@ export function SearchModal({
     if (nextOpen) {
       setQuery("");
       setResults([]);
+      setSearchedQuery(null);
     }
   };
 
@@ -88,6 +100,9 @@ export function SearchModal({
   };
 
   const skeletonRows = Array.from({ length: 4 });
+
+  let message = searchedQuery === query ? emptyMessage : "Mencari...";
+  if (idleMessage && !query.trim()) message = idleMessage;
 
   return (
     <Modal open={open} onOpenChange={handleOpenChange}>
@@ -138,7 +153,7 @@ export function SearchModal({
                 )}
               >
                 <SearchIcon className="size-6 text-muted-foreground" />
-                <p className="text-xs text-muted-foreground">{emptyMessage}</p>
+                <p className="text-xs text-muted-foreground">{message}</p>
                 {query && (
                   <Button
                     variant="ghost"

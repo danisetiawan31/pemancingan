@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import employeeService from "../../services/employeeService";
 import { useToast } from "@/hooks/useToast";
+import { useRefreshOnActive } from "@/hooks/useRefreshOnActive";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { formatCurrency } from "@/utils/utils";
 import { DataTable } from "@/components/common/DataTable";
@@ -10,7 +11,7 @@ import { Button } from "@/components/common/Button";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { TabsNav } from "@/components/common/TabsNav";
 
-const PendingOrder = () => {
+const PendingOrder = ({ isActive }) => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [filterStatus, setFilterStatus] = useState("all");
@@ -23,8 +24,8 @@ const PendingOrder = () => {
   const toast = useToast();
 
   // ==================== FETCH ====================
-  const fetchOrders = useCallback(async () => {
-    setLoading(true);
+  const fetchOrders = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const res = await employeeService.getAllPendingOrders();
       if (res.success) setOrders(res.data.orders);
@@ -37,9 +38,11 @@ const PendingOrder = () => {
 
   useEffect(() => {
     fetchOrders();
-    const interval = setInterval(fetchOrders, 30000);
+    const interval = setInterval(() => fetchOrders(), 30000);
     return () => clearInterval(interval);
   }, [fetchOrders]);
+
+  useRefreshOnActive(isActive, () => fetchOrders({ silent: true }));
 
   // ==================== FILTER ====================
   const filteredOrders =
@@ -171,8 +174,7 @@ const PendingOrder = () => {
           Auto-refresh setiap 30 detik.
         </p>
         <p className="text-sm text-muted-foreground italic">
-          Pesanan berstatus &quot;Selesai&quot; akan otomatis tercakup saat
-          pembayaran member terkait.
+          Semua pesanan yang tidak dibatalkan ikut ditagih saat pembayaran.
         </p>
       </div>
 
@@ -186,7 +188,7 @@ const PendingOrder = () => {
         <Button
           variant="outline"
           size="sm"
-          onClick={fetchOrders}
+          onClick={() => fetchOrders()}
           loading={loading}
         >
           Refresh

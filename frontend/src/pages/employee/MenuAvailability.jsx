@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRefreshOnActive } from "@/hooks/useRefreshOnActive";
 import employeeService from "../../services/employeeService";
 import rentalService from "../../services/rentalService";
 import { useToast } from "@/hooks/useToast";
@@ -76,7 +77,7 @@ const rentalColumns = [
 
 // ==================== COMPONENT ====================
 
-export default function MenuAvailability() {
+export default function MenuAvailability({ isActive }) {
   const [menus, setMenus] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState({});
@@ -87,7 +88,7 @@ export default function MenuAvailability() {
   const [rentalActionLoading, setRentalActionLoading] = useState({});
   const toast = useToast();
 
-  useEffect(() => {
+  const loadAll = useCallback(() => {
     const fetchMenus = async () => {
       try {
         const res = await employeeService.getAllMenus();
@@ -123,6 +124,12 @@ export default function MenuAvailability() {
 
     Promise.all([fetchMenus(), fetchRentalItems(), fetchFishStocks()]);
   }, [toast]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  useRefreshOnActive(isActive, loadAll);
 
   const handleToggle = async (menuId) => {
     setActionLoading((prev) => ({ ...prev, [menuId]: true }));

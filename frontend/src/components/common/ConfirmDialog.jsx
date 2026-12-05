@@ -43,6 +43,7 @@ const ConfirmDialog = ({
   confirmLabel = "Konfirmasi",
   cancelLabel = "Batal",
   loading = false,
+  confirmDisabled = false,
   inputLabel,
   inputValue,
   onInputChange,
@@ -102,7 +103,7 @@ const ConfirmDialog = ({
             variant={config.buttonVariant}
             className={config.buttonClassName}
             onClick={onConfirm}
-            disabled={loading}
+            disabled={loading || confirmDisabled}
           >
             {loading ? "Memproses..." : confirmLabel}
           </Button>

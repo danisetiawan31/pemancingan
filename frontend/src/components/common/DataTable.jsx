@@ -199,6 +199,7 @@ export function DataTable({
   pagination,
   className = "",
   rowClassName,
+  minColumnWidth = 150,
 }) {
   const [expandedRows, setExpandedRows] = useState({});
   const [openActionId, setOpenActionId] = useState(null);
@@ -217,7 +218,9 @@ export function DataTable({
   const totalVisualCols =
     columns.length + (expandable ? 1 : 0) + (getRowActions ? 1 : 0);
   const minTableWidth =
-    columns.length * 150 + (expandable ? 40 : 0) + (getRowActions ? 48 : 0);
+    columns.length * minColumnWidth +
+    (expandable ? 40 : 0) +
+    (getRowActions ? 48 : 0);
 
   const toggleExpand = (index) => {
     setExpandedRows((prev) => ({ ...prev, [index]: !prev[index] }));
@@ -515,4 +518,5 @@ DataTable.propTypes = {
   }),
   className: PropTypes.string,
   rowClassName: PropTypes.func,
+  minColumnWidth: PropTypes.number,
 };

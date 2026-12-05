@@ -12,22 +12,31 @@ import { Input } from "@/components/common/FormInput";
  */
 export function FishSection({ fishTypes, fishItems, onWeightChange }) {
   const columns = [
-    { key: "name", header: "Nama Ikan" },
     {
-      key: "price_per_kg",
-      header: "Harga/kg",
-      render: (row) => formatCurrency(row.price_per_kg),
+      key: "name",
+      header: "Nama Ikan",
+      width: "minmax(0, 1.4fr)",
+      render: (row) => (
+        <div className="min-w-0">
+          <p className="text-foreground">{row.name}</p>
+          <p className="text-xs text-muted-foreground">
+            {formatCurrency(row.price_per_kg)}/kg
+          </p>
+        </div>
+      ),
     },
     {
       key: "weight",
       header: "Berat (kg)",
+      width: "minmax(104px, 1fr)",
       render: (row) => (
         <Input
           type="number"
           min="0"
           step="0.01"
           placeholder="0.00"
-          className="w-28"
+          className="w-full max-w-28"
+          aria-label={`Berat ${row.name} (kg)`}
           value={fishItems.find((i) => i.item_id === row.id)?.quantity ?? ""}
           onChange={(e) => onWeightChange(row, e.target.value)}
         />
@@ -36,6 +45,7 @@ export function FishSection({ fishTypes, fishItems, onWeightChange }) {
     {
       key: "subtotal",
       header: "Subtotal",
+      width: "minmax(0, 1fr)",
       render: (row) => {
         const item = fishItems.find((i) => i.item_id === row.id);
         return item ? (
@@ -68,6 +78,7 @@ export function FishSection({ fishTypes, fishItems, onWeightChange }) {
         <DataTable
           columns={columns}
           data={fishTypes}
+          minColumnWidth={96}
           rowClassName={(row) => {
             const hasWeight = fishItems.some((i) => i.item_id === row.id);
             return hasWeight ? "bg-primary/5 border-l-2 border-l-primary" : "";

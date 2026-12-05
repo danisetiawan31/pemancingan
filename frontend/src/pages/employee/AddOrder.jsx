@@ -1,6 +1,7 @@
 // File: src/pages/employee/AddOrder.jsx
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { useRefreshOnActive } from "@/hooks/useRefreshOnActive";
 import { Minus, Plus, Star } from "lucide-react";
 import employeeService from "../../services/employeeService";
 import rentalService from "../../services/rentalService";
@@ -12,7 +13,15 @@ import { imageCell } from "@/components/common/ImageCell";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ArrivalPicker } from "@/components/common/ArrivalPicker";
 
-const AddOrder = ({ preselectArrivalId, onPreselectConsumed }) => {
+/** Buang jumlah untuk item yang sudah tidak ada di daftar terbaru. */
+const keepListed = (quantities, items) =>
+  Object.fromEntries(
+    Object.entries(quantities).filter(([id]) =>
+      items.some((item) => item.id === Number(id)),
+    ),
+  );
+
+const AddOrder = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
   const [menus, setMenus] = useState([]);
   const [rentalItems, setRentalItems] = useState([]);
   const [arrivals, setArrivals] = useState([]);
@@ -27,48 +36,90 @@ const AddOrder = ({ preselectArrivalId, onPreselectConsumed }) => {
   const [submitLoading, setSubmitLoading] = useState(false);
   const toast = useToast();
 
-  // ===== FETCH MENUS & RENTAL ITEMS =====
-  useEffect(() => {
-    const fetchMenus = async () => {
-      setFetchLoading(true);
+  // ===== FETCH MENUS, RENTAL ITEMS & ARRIVALS =====
+  // `silent` dipakai saat tab dibuka kembali: isian pegawai tidak berkedip.
+  const fetchMenus = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) setFetchLoading(true);
       try {
         const res = await employeeService.getMenus();
-        if (res.success) setMenus(res.data);
+        if (res.success) {
+          setMenus(res.data);
+          setQuantities((prev) => keepListed(prev, res.data));
+        }
       } catch {
         toast.error("Gagal memuat menu");
       } finally {
         setFetchLoading(false);
       }
-    };
+    },
+    [toast],
+  );
 
-    const fetchRentalItems = async () => {
-      setRentalLoading(true);
+  const fetchRentalItems = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) setRentalLoading(true);
       try {
         const res = await rentalService.getActiveRentalItems();
-        if (res.success) setRentalItems(res.data.rental_items ?? []);
+        if (res.success) {
+          const items = res.data.rental_items ?? [];
+          setRentalItems(items);
+          setRentalQuantities((prev) => keepListed(prev, items));
+        }
       } catch {
         toast.error("Gagal memuat rental item");
       } finally {
         setRentalLoading(false);
       }
-    };
+    },
+    [toast],
+  );
 
-    const fetchArrivals = async () => {
-      setArrivalsLoading(true);
+  const fetchArrivals = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) setArrivalsLoading(true);
       try {
         const res = await employeeService.getTodayArrivals();
-        if (res.success) {
-          setArrivals(res.data.arrivals.filter((a) => a.status === "active"));
-        }
+        if (!res.success) return null;
+        const orderable = res.data.arrivals.filter(
+          (a) => a.status === "active" && !a.is_overdue,
+        );
+        setArrivals(orderable);
+        return orderable;
       } catch {
         toast.error("Gagal memuat data kedatangan");
+        return null;
       } finally {
         setArrivalsLoading(false);
       }
-    };
+    },
+    [toast],
+  );
 
-    Promise.all([fetchMenus(), fetchRentalItems(), fetchArrivals()]);
-  }, [toast]);
+  useEffect(() => {
+    fetchMenus();
+    fetchRentalItems();
+    fetchArrivals();
+  }, [fetchMenus, fetchRentalItems, fetchArrivals]);
+
+  useRefreshOnActive(isActive, async () => {
+    const previous = selectedArrival;
+    fetchMenus({ silent: true });
+    fetchRentalItems({ silent: true });
+    const orderable = await fetchArrivals({ silent: true });
+    if (!orderable || !previous) return;
+
+    const find = (id) => orderable.find((a) => a.arrival_id === id);
+    // Pilihan bisa sudah berganti (mis. dari Registrasi) selagi data dimuat.
+    setSelectedArrival((current) =>
+      current ? (find(current.arrival_id) ?? null) : null,
+    );
+    if (!find(previous.arrival_id)) {
+      setQuantities({});
+      setRentalQuantities({});
+      toast.info(`${previous.name} sudah check-out. Pilih pengunjung lain.`);
+    }
+  });
 
   // ===== PRESELECT ARRIVAL (FROM PROPS) =====
   useEffect(() => {
@@ -186,7 +237,7 @@ const AddOrder = ({ preselectArrivalId, onPreselectConsumed }) => {
       const res = await employeeService.createPendingOrder(payload);
       if (res.success) {
         toast.success(
-          `Berhasil menambahkan ${items.length} jenis item ke order member`,
+          `Berhasil menambahkan ${items.length} jenis item ke pesanan ${selectedArrival.name}`,
         );
         setQuantities({});
         setRentalQuantities({});

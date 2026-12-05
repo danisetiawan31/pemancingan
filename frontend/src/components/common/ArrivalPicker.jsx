@@ -2,16 +2,23 @@
 
 import { useCallback } from "react";
 import { UserCircle, RefreshCw } from "lucide-react";
-import { formatDateTime, formatCurrency } from "@/utils/utils";
+import { formatDate, formatDateTime, formatCurrency } from "@/utils/utils";
 import { SearchModal } from "@/components/common/SearchModal";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/common/Button";
+
+const OverdueNote = ({ arrival }) =>
+  arrival.is_overdue ? (
+    <p className="text-xs font-medium text-amber-600">
+      Belum check-out sejak {formatDate(arrival.check_in_at)}
+    </p>
+  ) : null;
 
 /**
  * ArrivalPicker — reusable arrival selector that supports both members and guests.
  *
  * Props:
- *   arrivals: array          — today's arrivals, already fetched by parent
+ *   arrivals: array          — active arrivals, already fetched by parent
  *   selectedArrival: object | null
  *   onSelect(arrival): void
  *   onClear(): void
@@ -75,6 +82,8 @@ export function ArrivalPicker({
               <RefreshCw className="w-3.5 h-3.5" />
             </Button>
           </div>
+
+          <OverdueNote arrival={selectedArrival} />
 
           {/* Detail rows */}
           <div className="space-y-1">
@@ -146,14 +155,14 @@ export function ArrivalPicker({
         <button className="w-full rounded-lg border-2 border-dashed border-border hover:border-primary/50 hover:bg-muted/30 transition-colors p-6 flex flex-col items-center gap-2 text-muted-foreground">
           <UserCircle className="w-8 h-8" />
           <span className="text-sm font-medium">
-            Pilih member atau tamu yang hadir hari ini
+            Pilih member atau tamu yang sedang berkunjung
           </span>
           <span className="text-xs">Klik untuk mencari</span>
         </button>
       }
-      title="Pilih Kedatangan Hari Ini"
+      title="Pilih Kedatangan"
       placeholder="Cari nama / member ID / HP..."
-      emptyMessage="Tidak ada kedatangan aktif hari ini"
+      emptyMessage="Tidak ada kedatangan aktif"
       onSearch={handleSearch}
       onSelect={onSelect}
       getItemKey={(item) => item.arrival_id}
@@ -167,6 +176,7 @@ export function ArrivalPicker({
             <span className="text-xs text-muted-foreground">
               Deposit: {formatCurrency(item.deposit_amount)}
             </span>
+            <OverdueNote arrival={item} />
           </div>
         ) : (
           <div className="flex flex-col gap-0.5">
@@ -177,6 +187,7 @@ export function ArrivalPicker({
             <span className="text-xs text-muted-foreground">
               {item.member_code} · {item.total_points} poin
             </span>
+            <OverdueNote arrival={item} />
           </div>
         )
       }

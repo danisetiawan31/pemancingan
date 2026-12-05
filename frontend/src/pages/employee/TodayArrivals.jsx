@@ -3,8 +3,9 @@
 import { useState, useEffect, useCallback } from "react";
 import employeeService from "../../services/employeeService";
 import { useToast } from "@/hooks/useToast";
+import { useRefreshOnActive } from "@/hooks/useRefreshOnActive";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
-import { formatDateTime } from "@/utils/utils";
+import { formatCurrency, formatDate, formatDateTime } from "@/utils/utils";
 import { DataTable } from "@/components/common/DataTable";
 import { Button } from "@/components/common/Button";
 import { Input } from "@/components/common/FormInput";
@@ -18,7 +19,7 @@ const TYPE_FILTERS = [
   { value: "guest", label: "Tamu" },
 ];
 
-const TodayArrivals = () => {
+const TodayArrivals = ({ onGoToCheckout, isActive }) => {
   const [arrivals, setArrivals] = useState([]);
   const [loading, setLoading] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
@@ -27,15 +28,17 @@ const TodayArrivals = () => {
   const [typeFilter, setTypeFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
 
+  // `bill`: null selagi diperiksa, lalu { count, total } pesanan belum dibayar.
   const [checkoutModal, setCheckoutModal] = useState({
     open: false,
     arrival: null,
     notes: "",
+    bill: null,
   });
   const toast = useToast();
 
-  const fetchArrivals = useCallback(async () => {
-    setLoading(true);
+  const fetchArrivals = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const res = await employeeService.getTodayArrivals();
       if (res.success) setArrivals(res.data.arrivals);
@@ -49,6 +52,8 @@ const TodayArrivals = () => {
   useEffect(() => {
     fetchArrivals();
   }, [fetchArrivals]);
+
+  useRefreshOnActive(isActive, () => fetchArrivals({ silent: true }));
 
   const filteredArrivals = arrivals.filter((a) => {
     const q = searchQuery.toLowerCase();
@@ -66,12 +71,40 @@ const TodayArrivals = () => {
     return matchStatus && matchType && matchSearch;
   });
 
-  const openCheckoutModal = (arrival) => {
-    setCheckoutModal({ open: true, arrival, notes: "" });
+  const closeCheckoutModal = () => {
+    setCheckoutModal({ open: false, arrival: null, notes: "", bill: null });
   };
 
-  const closeCheckoutModal = () => {
-    setCheckoutModal({ open: false, arrival: null, notes: "" });
+  const checkBill = async (arrivalId) => {
+    // Abaikan jawaban bila dialog sudah ditutup atau berganti pengunjung.
+    const isShown = (modal) => modal.arrival?.arrival_id === arrivalId;
+    try {
+      const res = await employeeService.getPendingOrders(arrivalId);
+      if (!res.success) throw new Error(res.message);
+      const bill = {
+        count: res.data.orders.length,
+        total: Number(res.data.total),
+      };
+      setCheckoutModal((m) => (isShown(m) ? { ...m, bill } : m));
+    } catch {
+      toast.error("Gagal memeriksa pesanan pengunjung");
+      setCheckoutModal((m) =>
+        isShown(m)
+          ? { open: false, arrival: null, notes: "", bill: null }
+          : m,
+      );
+    }
+  };
+
+  const openCheckoutModal = (arrival) => {
+    setCheckoutModal({ open: true, arrival, notes: "", bill: null });
+    checkBill(arrival.arrival_id);
+  };
+
+  const goToPayment = () => {
+    const arrivalId = checkoutModal.arrival.arrival_id;
+    closeCheckoutModal();
+    onGoToCheckout(arrivalId);
   };
 
   const handleManualCheckout = async () => {
@@ -83,16 +116,38 @@ const TodayArrivals = () => {
         checkoutModal.notes || null,
       );
       if (res.success) {
-        toast.success(`${res.data.arrival.display_name} berhasil check-out`);
+        const { display_name: name, deposit_returned: deposit } =
+          res.data.arrival;
+        toast.success(
+          deposit > 0
+            ? `${name} berhasil check-out. Kembalikan deposit ${formatCurrency(deposit)}`
+            : `${name} berhasil check-out`,
+        );
         closeCheckoutModal();
         fetchArrivals();
       }
     } catch (err) {
       toast.error(err?.response?.data?.message || "Gagal melakukan check-out");
+      // Pesanan bisa masuk setelah dialog dibuka.
+      checkBill(checkoutModal.arrival.arrival_id);
     } finally {
       setSubmitLoading(false);
     }
   };
+
+  const { arrival: target, bill } = checkoutModal;
+  const hasUnpaid = bill?.count > 0;
+  const visitorType = target?.is_guest ? "tamu" : "member";
+  const depositNote =
+    target?.deposit_amount > 0
+      ? ` Kembalikan deposit ${formatCurrency(target.deposit_amount)} ke tamu.`
+      : "";
+  let checkoutDescription = "Memeriksa pesanan...";
+  if (hasUnpaid) {
+    checkoutDescription = `${target?.name} masih punya ${bill.count} pesanan belum dibayar (${formatCurrency(bill.total)}). Check-out manual tidak bisa dilakukan, proses lewat Pembayaran.`;
+  } else if (bill) {
+    checkoutDescription = `Check-out ${visitorType} ${target?.name} tanpa transaksi?${depositNote}`;
+  }
 
   const arrivalColumns = [
     { key: "name", header: "Nama", render: (row) => row.name },
@@ -117,7 +172,16 @@ const TodayArrivals = () => {
     {
       key: "check_in_at",
       header: "Registrasi",
-      render: (row) => formatDateTime(row.check_in_at),
+      render: (row) => (
+        <div>
+          {formatDateTime(row.check_in_at)}
+          {row.is_overdue && (
+            <p className="text-xs font-medium text-amber-600">
+              Belum check-out sejak {formatDate(row.check_in_at)}
+            </p>
+          )}
+        </div>
+      ),
     },
     {
       key: "duration",
@@ -170,7 +234,7 @@ const TodayArrivals = () => {
         <Button
           variant="outline"
           size="sm"
-          onClick={fetchArrivals}
+          onClick={() => fetchArrivals()}
           loading={loading}
         >
           Refresh
@@ -181,6 +245,7 @@ const TodayArrivals = () => {
       <DataTable
         columns={arrivalColumns}
         data={filteredArrivals}
+        minColumnWidth={120}
         loading={loading}
         emptyMessage="Tidak ada data kedatangan"
         getRowActions={(row) => {
@@ -199,16 +264,17 @@ const TodayArrivals = () => {
         <ConfirmDialog
           open={checkoutModal.open}
           onClose={closeCheckoutModal}
-          onConfirm={handleManualCheckout}
+          onConfirm={hasUnpaid ? goToPayment : handleManualCheckout}
           variant="warning"
-          title="Konfirmasi Check-out"
-          description={`Check-out ${checkoutModal.arrival.is_guest ? "tamu" : "member"} ${checkoutModal.arrival.name} tanpa transaksi?`}
-          inputLabel="Catatan (opsional)"
+          title={hasUnpaid ? "Pesanan Belum Dibayar" : "Konfirmasi Check-out"}
+          description={checkoutDescription}
+          inputLabel={bill && !hasUnpaid ? "Catatan (opsional)" : undefined}
           inputValue={checkoutModal.notes}
           onInputChange={(e) =>
             setCheckoutModal((p) => ({ ...p, notes: e.target.value }))
           }
-          confirmLabel="Ya, Check-out"
+          confirmLabel={hasUnpaid ? "Buka Pembayaran" : "Ya, Check-out"}
+          confirmDisabled={!bill}
           loading={submitLoading}
         />
       )}

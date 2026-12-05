@@ -69,7 +69,7 @@ export function SummarySection({
       )}
 
       <div className="flex justify-between">
-        <span className="text-muted-foreground">Subtotal Pending Orders</span>
+        <span className="text-muted-foreground">Subtotal Pesanan</span>
         <span>{formatCurrency(subtotalPending)}</span>
       </div>
 

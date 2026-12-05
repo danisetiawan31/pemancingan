@@ -1,6 +1,7 @@
 // File: src/pages/employee/checkout/Checkout.jsx
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useRefreshOnActive } from "@/hooks/useRefreshOnActive";
 import { TrendingUp } from "lucide-react";
 import employeeService from "../../../services/employeeService";
 import { useToast } from "@/hooks/useToast";
@@ -15,6 +16,13 @@ import { PendingOrderSection } from "./PendingOrderSection";
 import { PenaltySection } from "./PenaltySection";
 
 const TIER_DISCOUNT_FALLBACK = 0;
+
+/** Berubah bila ada pesanan yang bertambah, hilang, atau berganti nilainya. */
+const billSignature = (orders) =>
+  orders
+    .map((o) => `${o.id}:${o.subtotal}`)
+    .sort()
+    .join("|");
 
 const Checkout = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
   // ===== STATE =====
@@ -38,6 +46,9 @@ const Checkout = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
   const [receiptData, setReceiptData] = useState(null);
   const [showReceipt, setShowReceipt] = useState(false);
   const [memberPhoneForReceipt, setMemberPhoneForReceipt] = useState(null);
+  const [verifying, setVerifying] = useState(false);
+  // Pengunjung yang sedang dipilih; jawaban server untuk pilihan lama diabaikan.
+  const selectedIdRef = useRef(null);
   const toast = useToast();
 
   // ===== KALKULASI =====
@@ -90,8 +101,10 @@ const Checkout = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
 
   // ===== HELPERS =====
   const resetForm = () => {
+    selectedIdRef.current = null;
     setSelectedArrival(null);
     setPendingOrders([]);
+    setPendingLoading(false);
     setFishItems([]);
     setPenaltyItems([]);
     setTips(0);
@@ -102,29 +115,29 @@ const Checkout = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
   };
 
   // ===== FETCH =====
-  const fetchArrivals = useCallback(async () => {
-    setFetchLoading(true);
-    try {
-      const res = await employeeService.getTodayArrivals();
-      if (res.success) {
-        setArrivals(res.data.arrivals.filter((a) => a.status === "active"));
+  const fetchArrivals = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) setFetchLoading(true);
+      try {
+        const res = await employeeService.getTodayArrivals();
+        if (!res.success) return null;
+        const active = res.data.arrivals.filter((a) => a.status === "active");
+        setArrivals(active);
+        return active;
+      } catch {
+        toast.error("Gagal memuat data kedatangan");
+        return null;
+      } finally {
+        setFetchLoading(false);
       }
-    } catch {
-      toast.error("Gagal memuat data kedatangan");
-    } finally {
-      setFetchLoading(false);
-    }
-  }, [toast]);
+    },
+    [toast],
+  );
 
   useEffect(() => {
     if (!preselectArrivalId) return;
     fetchArrivals();
   }, [preselectArrivalId, fetchArrivals]);
-
-  useEffect(() => {
-    if (!isActive) return;
-    fetchArrivals();
-  }, [isActive, fetchArrivals]);
 
   useEffect(() => {
     const init = async () => {
@@ -154,7 +167,9 @@ const Checkout = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
     if (!preselectArrivalId || arrivals.length === 0) return;
     const match = arrivals.find((a) => a.arrival_id === preselectArrivalId);
     if (match) {
-      handlePickArrival(match);
+      // Pengunjung yang sama: cukup perbarui, isian ikan dan denda dipertahankan.
+      if (match.arrival_id === selectedIdRef.current) syncSelectedArrival();
+      else handlePickArrival(match);
       onPreselectConsumed?.();
     }
   }, [preselectArrivalId, arrivals]);
@@ -163,20 +178,24 @@ const Checkout = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
     setPendingLoading(true);
     try {
       const res = await employeeService.getPendingOrders(arrivalId);
-      if (res.success) setPendingOrders(res.data.orders);
+      if (res.success && selectedIdRef.current === arrivalId) {
+        setPendingOrders(res.data.orders);
+      }
     } catch {
       toast.error("Gagal memuat pending orders");
     } finally {
-      setPendingLoading(false);
+      if (selectedIdRef.current === arrivalId) setPendingLoading(false);
     }
   };
 
-  const fetchMemberVoucher = async (memberId) => {
+  const fetchMemberVoucher = async (memberId, arrivalId) => {
     try {
       const res = await employeeService.getMemberVoucher(memberId);
-      if (res.success) setActiveVoucher(res.data.voucher);
+      if (res.success && selectedIdRef.current === arrivalId) {
+        setActiveVoucher(res.data.voucher);
+      }
     } catch {
-      setActiveVoucher(null);
+      if (selectedIdRef.current === arrivalId) setActiveVoucher(null);
     }
   };
 
@@ -196,23 +215,83 @@ const Checkout = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
 
   // ===== ARRIVAL HANDLER =====
   const handlePickArrival = (arrival) => {
+    selectedIdRef.current = arrival.arrival_id;
     setSelectedArrival(arrival);
+    setPendingOrders([]);
     setFishItems([]);
     setPenaltyItems([]);
     setActiveVoucher(null);
     fetchPendingOrders(arrival.arrival_id);
     if (!arrival.is_guest) {
-      fetchMemberVoucher(arrival.member_id);
+      fetchMemberVoucher(arrival.member_id, arrival.arrival_id);
     }
   };
 
   const handleClearArrival = () => {
+    selectedIdRef.current = null;
     setSelectedArrival(null);
     setPendingOrders([]);
+    setPendingLoading(false);
     setFishItems([]);
     setPenaltyItems([]);
     setActiveVoucher(null);
     setPaymentProof(null);
+  };
+
+  // ===== SINKRONISASI =====
+  /**
+   * Mencocokkan pengunjung terpilih dengan data server tanpa menghapus isian
+   * berat ikan dan denda. Hasil: "same" | "changed" | "gone" | "stale" | "error".
+   */
+  const syncSelectedArrival = async () => {
+    const arrivalId = selectedIdRef.current;
+    setVerifying(true);
+    try {
+      const [active, res] = await Promise.all([
+        fetchArrivals({ silent: true }),
+        arrivalId ? employeeService.getPendingOrders(arrivalId) : null,
+      ]);
+      if (selectedIdRef.current !== arrivalId) return "stale";
+      if (!arrivalId) return "same";
+      if (!active || !res.success) return "error";
+
+      const fresh = active.find((a) => a.arrival_id === arrivalId);
+      if (!fresh) {
+        toast.warning(`${selectedArrival?.name} sudah check-out.`);
+        resetForm();
+        return "gone";
+      }
+
+      const latest = res.data.orders;
+      const changed = billSignature(latest) !== billSignature(pendingOrders);
+      setSelectedArrival(fresh);
+      setPendingOrders(latest);
+      return changed ? "changed" : "same";
+    } catch {
+      return "error";
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  useRefreshOnActive(isActive, async () => {
+    // Saat membayar, saat nota terbuka, atau saat pilihan baru akan dipasang.
+    if (loading || showReceipt || preselectArrivalId) return;
+    if ((await syncSelectedArrival()) === "changed") {
+      toast.info("Daftar pesanan diperbarui. Periksa total.");
+    }
+  });
+
+  // Pesanan bisa ditambah dari perangkat lain, jadi diperiksa sebelum konfirmasi.
+  const handleRequestSubmit = async () => {
+    const result = await syncSelectedArrival();
+    if (result === "same") setConfirmOpen(true);
+    if (result === "changed") {
+      toast.warning("Daftar pesanan berubah. Periksa total, lalu proses lagi.");
+    }
+    if (result === "error") {
+      toast.error("Gagal memeriksa pesanan terbaru. Coba lagi.");
+    }
   };
 
   // ===== FISH HANDLER =====
@@ -373,7 +452,18 @@ const Checkout = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
     (!isFullyCoveredByDeposit && !paymentMethod) ||
     !hasAnyItem ||
     (requiresProof && !paymentProof) ||
+    pendingLoading ||
+    verifying ||
     loading;
+
+  // Pesanan yang belum "Selesai" tetap ditagih, tapi pegawai diperingatkan.
+  const unfinishedCount = pendingOrders.filter(
+    (o) => o.production_status !== "done",
+  ).length;
+  const unfinishedWarning =
+    unfinishedCount > 0
+      ? ` Perhatian: ${unfinishedCount} pesanan belum berstatus Selesai dan tetap ditagih.`
+      : "";
 
   // ===== SHARED SECTION PROPS =====
   const summaryProps = {
@@ -398,7 +488,7 @@ const Checkout = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
     onTipsChange: (e) => setTips(e.target.value),
     notes,
     onNotesChange: (e) => setNotes(e.target.value),
-    onSubmit: () => setConfirmOpen(true),
+    onSubmit: handleRequestSubmit,
     loading,
     isSubmitDisabled,
     isFullyCoveredByDeposit,
@@ -450,8 +540,9 @@ const Checkout = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
         </div>
 
         {/* Right: sticky sidebar — desktop only */}
-        <div className="hidden lg:block">
-          <div className="sticky top-6 space-y-4">
+        <div className="hidden lg:block lg:self-stretch">
+          {/* Di bawah topbar (h-16); bergulir sendiri bila lebih tinggi dari layar */}
+          <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto space-y-4">
             <SummarySection {...summaryProps} />
             <PaymentSection {...paymentProps} />
           </div>
@@ -471,9 +562,9 @@ const Checkout = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
           setConfirmOpen(false);
           handleSubmit();
         }}
-        variant="default"
+        variant={unfinishedCount > 0 ? "warning" : "default"}
         title="Konfirmasi Pembayaran"
-        description={`Proses pembayaran untuk ${selectedArrival?.name}? Total: ${formatCurrency(finalAmountAfterDeposit)} via ${isFullyCoveredByDeposit ? "Deposit" : paymentMethod ? paymentMethod.toUpperCase() : "-"}.`}
+        description={`Proses pembayaran untuk ${selectedArrival?.name}? Total: ${formatCurrency(finalAmountAfterDeposit)} via ${isFullyCoveredByDeposit ? "Deposit" : paymentMethod ? paymentMethod.toUpperCase() : "-"}.${unfinishedWarning}`}
         confirmLabel="Ya, Proses"
         cancelLabel="Batal"
         loading={loading}

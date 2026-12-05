@@ -317,6 +317,7 @@ const CheckIn = ({ onNavigateToAddOrder }) => {
               placeholder="Cari nama / nomor HP / member ID..."
               title="Cari Member"
               emptyMessage="Member tidak ditemukan"
+              idleMessage="Ketik nama, nomor HP, atau member ID"
               onSearch={handleSearchMember}
               onSelect={handleSelectMember}
               getItemKey={(item) => item.id}

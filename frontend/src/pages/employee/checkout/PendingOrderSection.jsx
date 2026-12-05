@@ -7,13 +7,18 @@ import { StatusBadge } from "@/components/common/StatusBadge";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 
 const pendingOrderColumns = [
-  { key: "name", header: "Item" },
+  {
+    key: "name",
+    header: "Item",
+    width: "1.4fr",
+    render: (row) => <span className="text-foreground">{row.name}</span>,
+  },
   {
     key: "item_type",
     header: "Tipe",
     render: (row) => <StatusBadge status={row.item_type} />,
   },
-  { key: "quantity", header: "Qty" },
+  { key: "quantity", header: "Qty", width: "0.6fr" },
   {
     key: "unit_price",
     header: "Harga Satuan",
@@ -23,6 +28,12 @@ const pendingOrderColumns = [
     key: "subtotal",
     header: "Subtotal",
     render: (row) => formatCurrency(row.subtotal),
+  },
+  {
+    key: "production_status",
+    header: "Status",
+    width: "1.2fr",
+    render: (row) => <StatusBadge status={row.production_status} />,
   },
 ];
 
@@ -43,24 +54,25 @@ export function PendingOrderSection({
           2
         </span>
         <span className="text-sm font-medium text-foreground">
-          Pending Orders
+          Pesanan
         </span>
       </div>
 
       {pendingLoading ? (
         <p className="text-sm text-muted-foreground">
-          Memuat pending orders...
+          Memuat pesanan...
         </p>
       ) : !selectedArrival ? (
         <p className="text-sm text-muted-foreground">
           Pilih kedatangan terlebih dahulu
         </p>
       ) : pendingOrders.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Tidak ada pending order</p>
+        <p className="text-sm text-muted-foreground">Tidak ada pesanan</p>
       ) : (
         <DataTable
           columns={pendingOrderColumns}
           data={pendingOrders}
+          minColumnWidth={100}
           getRowActions={(row) => [
             {
               label: "Batalkan",

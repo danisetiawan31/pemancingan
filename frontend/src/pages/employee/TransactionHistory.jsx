@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, Fragment } from "react";
+import { useRefreshOnActive } from "@/hooks/useRefreshOnActive";
 import employeeService from "../../services/employeeService";
 import { formatCurrency, formatDateTime } from "@/utils/utils";
 import { Label } from "@/components/common/FormLabel";
@@ -36,7 +37,7 @@ const PAYMENT_OPTIONS = [
 
 // ==================== COMPONENT ====================
 
-const TransactionHistory = () => {
+const TransactionHistory = ({ isActive }) => {
   // ==================== STATE ====================
   const [transactions, setTransactions] = useState([]);
   const [meta, setMeta] = useState(null);
@@ -60,8 +61,8 @@ const TransactionHistory = () => {
   // ==================== FETCH ====================
 
   const fetchTransactions = useCallback(
-    async (targetPage = 1, filters = appliedFilters) => {
-      setLoading(true);
+    async (targetPage = 1, filters = appliedFilters, { silent = false } = {}) => {
+      if (!silent) setLoading(true);
       try {
         const params = { page: targetPage, per_page: 10 };
         if (filters.date_from) params.date_from = filters.date_from;
@@ -88,6 +89,10 @@ const TransactionHistory = () => {
   useEffect(() => {
     fetchTransactions(1, appliedFilters);
   }, [appliedFilters, fetchTransactions]);
+
+  useRefreshOnActive(isActive, () =>
+    fetchTransactions(page, appliedFilters, { silent: true }),
+  );
 
   // ==================== HANDLERS ====================
 

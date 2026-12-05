@@ -1,59 +1,67 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useRefreshOnActive } from "@/hooks/useRefreshOnActive";
 import employeeService from "@/services/employeeService";
 import { UserCheck, ClipboardList, Receipt, ShoppingCart } from "lucide-react";
 import FishStockStatus from "@/components/common/FishStockStatus";
-import { formatDateTime } from "@/utils/utils";
+import { formatDate, formatDateTime, todayJakarta } from "@/utils/utils";
 import { Button } from "@/components/common/Button";
 
-export default function EmployeeDashboardHome({ onGoToCheckout, onNavigate }) {
+export default function EmployeeDashboardHome({
+  onGoToCheckout,
+  onNavigate,
+  isActive,
+}) {
   const [arrivals, setArrivals] = useState([]);
   const [pendingOrders, setPendingOrders] = useState([]);
   const [fishStocks, setFishStocks] = useState([]);
   const [todayTxCount, setTodayTxCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        const todayStr = new Date().toISOString().split("T")[0];
+  const fetchData = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
+    try {
+      const todayStr = todayJakarta();
 
-        const [arrRes, pendingRes, fishRes, txRes] = await Promise.all([
-          employeeService.getTodayArrivals(),
-          employeeService.getAllPendingOrders(),
-          employeeService.getFishStocks(),
-          employeeService.getTransactions({
-            date_from: todayStr,
-            date_to: todayStr,
-            per_page: 1,
-          }),
-        ]);
+      const [arrRes, pendingRes, fishRes, txRes] = await Promise.all([
+        employeeService.getTodayArrivals(),
+        employeeService.getAllPendingOrders(),
+        employeeService.getFishStocks(),
+        employeeService.getTransactions({
+          date_from: todayStr,
+          date_to: todayStr,
+          per_page: 1,
+        }),
+      ]);
 
-        if (arrRes.success) setArrivals(arrRes.data?.arrivals ?? []);
-        if (pendingRes.success) setPendingOrders(pendingRes.data?.orders ?? []);
-        if (fishRes.success) {
-          setFishStocks(
-            (fishRes.data?.fish_stocks ?? []).map((item) => ({
-              id: item.id,
-              name: item.name,
-              is_active: true,
-              stock: {
-                current_stock_kg: item.current_stock_kg,
-                alert_threshold_kg: item.alert_threshold_kg,
-                is_below_threshold: item.is_below_threshold,
-              },
-            })),
-          );
-        }
-        if (txRes.success) setTodayTxCount(txRes.meta?.total ?? 0);
-      } catch (err) {
-        console.error("Gagal memuat dashboard employee", err);
-      } finally {
-        setLoading(false);
+      if (arrRes.success) setArrivals(arrRes.data?.arrivals ?? []);
+      if (pendingRes.success) setPendingOrders(pendingRes.data?.orders ?? []);
+      if (fishRes.success) {
+        setFishStocks(
+          (fishRes.data?.fish_stocks ?? []).map((item) => ({
+            id: item.id,
+            name: item.name,
+            is_active: true,
+            stock: {
+              current_stock_kg: item.current_stock_kg,
+              alert_threshold_kg: item.alert_threshold_kg,
+              is_below_threshold: item.is_below_threshold,
+            },
+          })),
+        );
       }
-    };
-    fetchData();
+      if (txRes.success) setTodayTxCount(txRes.meta?.total ?? 0);
+    } catch (err) {
+      console.error("Gagal memuat dashboard employee", err);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  useRefreshOnActive(isActive, () => fetchData({ silent: true }));
 
   const activeArrivals = arrivals.filter((a) => a.status === "active");
   const pendingItems = pendingOrders.filter(
@@ -95,7 +103,7 @@ export default function EmployeeDashboardHome({ onGoToCheckout, onNavigate }) {
           )}
         </div>
 
-        {/* Card 2: Pending Orders */}
+        {/* Card 2: Pesanan Masuk */}
         <div className="rounded-xl border border-border bg-card p-5 flex flex-col gap-2">
           {loading ? (
             <div className="flex flex-col gap-3">
@@ -109,7 +117,7 @@ export default function EmployeeDashboardHome({ onGoToCheckout, onNavigate }) {
             <>
               <div className="flex items-center justify-between">
                 <span className="text-md text-muted-foreground font-medium">
-                  Pending Orders
+                  Pesanan Menunggu
                 </span>
                 <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-amber-500/10">
                   <ClipboardList className="w-4 h-4 text-amber-500" />
@@ -194,13 +202,19 @@ export default function EmployeeDashboardHome({ onGoToCheckout, onNavigate }) {
                       <p className="text-xs text-muted-foreground mt-0.5">
                         {formatDateTime(arrival.check_in_at)}
                       </p>
+                      {arrival.is_overdue && (
+                        <p className="text-xs font-medium text-amber-600">
+                          Belum check-out sejak {formatDate(arrival.check_in_at)}
+                        </p>
+                      )}
                     </div>
                     <Button
-                      size="icon"
-                      className="shrink-0"
+                      size="sm"
+                      className="shrink-0 gap-1.5"
                       onClick={() => onGoToCheckout(arrival.arrival_id)}
                     >
                       <ShoppingCart className="w-4 h-4" />
+                      Bayar
                     </Button>
                   </div>
                 ))}
@@ -214,12 +228,12 @@ export default function EmployeeDashboardHome({ onGoToCheckout, onNavigate }) {
           </div>
         </div>
 
-        {/* Right: Pending Orders */}
+        {/* Right: Pesanan Masuk */}
         <div className="rounded-xl border border-border bg-card flex flex-col">
           <div className="p-5 flex flex-col flex-1">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-semibold text-foreground">
-                Pending Orders
+                Pesanan Menunggu
               </h2>
               {!loading && pendingItems.length > 0 && (
                 <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-600">
@@ -239,7 +253,7 @@ export default function EmployeeDashboardHome({ onGoToCheckout, onNavigate }) {
             ) : pendingItems.length === 0 ? (
               <div className="flex-1 flex items-center justify-center py-8">
                 <p className="text-muted-foreground text-sm text-center">
-                  Tidak ada pending order
+                  Tidak ada pesanan menunggu
                 </p>
               </div>
             ) : (
@@ -258,7 +272,7 @@ export default function EmployeeDashboardHome({ onGoToCheckout, onNavigate }) {
                           </span>
                         </p>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          {order.member_name}
+                          {order.customer_name}
                         </p>
                       </div>
                     </div>

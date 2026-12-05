@@ -49,7 +49,7 @@ export default function MemberDashboardHome({
 
           <div className="mb-4">
             <p className="text-xs text-muted-foreground">
-              Diskon Kategori Menu
+              Diskon Ikan
             </p>
             <p className="text-sm font-semibold">
               {profile?.tier?.discount_percentage}%

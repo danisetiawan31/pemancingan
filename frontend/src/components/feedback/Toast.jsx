@@ -209,7 +209,7 @@ export const Toast = ({
                   "transition-colors duration-200",
                   "focus:outline-none group",
                 )}
-                aria-label={isExpanded ? "Collapse" : "Expand"}
+                aria-label={isExpanded ? "Tutup detail" : "Lihat detail"}
               >
                 <ChevronDown
                   className={cn(
@@ -230,7 +230,7 @@ export const Toast = ({
                 "transition-colors duration-200",
                 "focus:outline-none group",
               )}
-              aria-label="Close notification"
+              aria-label="Tutup notifikasi"
             >
               <X className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
             </button>
@@ -242,16 +242,16 @@ export const Toast = ({
       {isActive && !isPaused && (
         <div className="bg-slate-50 dark:bg-slate-800/50 px-4 py-2.5 border-t border-slate-200/60 dark:border-slate-700/50 text-xs text-slate-600 dark:text-slate-400">
           <span>
-            This message will close in{" "}
+            Tertutup otomatis dalam{" "}
             <strong className="font-semibold text-slate-700 dark:text-slate-300">
               {remainingSeconds}
             </strong>{" "}
-            second{remainingSeconds !== 1 ? "s" : ""}.{" "}
+            detik.{" "}
             <button
               onClick={handleClickToStop}
               className="font-medium text-slate-700 dark:text-slate-300 hover:underline focus:outline-none focus:underline"
             >
-              Click to stop.
+              Tahan pesan
             </button>
           </span>
         </div>

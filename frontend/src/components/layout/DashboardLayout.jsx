@@ -121,7 +121,7 @@ export default function DashboardLayout({
       </Sidebar>
 
       {/* ── Main area ── */}
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         {/* Topbar */}
         <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 sticky top-0 z-1 bg-background">
           <div className="flex items-center gap-2 flex-1">

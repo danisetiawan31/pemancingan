@@ -124,11 +124,15 @@ const EmployeeDashboard = () => {
               <EmployeeDashboardHome
                 onGoToCheckout={handleGoToCheckout}
                 onNavigate={handleMenuChange}
+                isActive={activeMenu === menu}
               />
             )}
-            {menu === "pendingorder" && <PendingOrder />}
+            {menu === "pendingorder" && (
+              <PendingOrder isActive={activeMenu === menu} />
+            )}
             {menu === "addorder" && (
               <AddOrder
+                isActive={activeMenu === menu}
                 preselectArrivalId={preselectAddOrderArrivalId}
                 onPreselectConsumed={() => setPreselectAddOrderArrivalId(null)}
               />
@@ -142,17 +146,24 @@ const EmployeeDashboard = () => {
               />
             )}
             {menu === "arrivals" && (
-              <TodayArrivals onGoToCheckout={handleGoToCheckout} />
+              <TodayArrivals
+                onGoToCheckout={handleGoToCheckout}
+                isActive={activeMenu === menu}
+              />
             )}
-            {menu === "menuavailability" && <MenuAvailability />}
+            {menu === "menuavailability" && (
+              <MenuAvailability isActive={activeMenu === menu} />
+            )}
             {menu === "checkout" && (
               <Checkout
                 preselectArrivalId={preselectArrivalId}
                 onPreselectConsumed={() => setPreselectArrivalId(null)}
-                isActive={activeMenu === "checkout"}
+                isActive={activeMenu === menu}
               />
             )}
-            {menu === "history" && <TransactionHistory />}
+            {menu === "history" && (
+              <TransactionHistory isActive={activeMenu === menu} />
+            )}
             {menu === "profile" && (
               <ProfilePage
                 user={currentUser}
