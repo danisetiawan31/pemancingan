@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "cd backend&& set CACHE_STORE=file&& set QUEUE_CONNECTION=sync&& php artisan serve --no-reload"],
+      "port": 8000
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "cd frontend&& npm run dev"],
+      "port": 5173
+    }
+  ]
+}
