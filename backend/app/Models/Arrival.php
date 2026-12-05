@@ -42,7 +42,27 @@ class Arrival extends Model
         return $this->hasOne(Transaction::class);
     }
 
+    public function pendingOrders()
+    {
+        return $this->hasMany(PendingOrder::class);
+    }
+
     // ===== METHODS =====
+
+    /** Masih ada pesanan yang harus dibayar (belum lunas dan tidak dibatalkan). */
+    public function hasBillableOrders(): bool
+    {
+        return $this->pendingOrders()
+            ->where('payment_status', 'unpaid')
+            ->where('production_status', '!=', 'cancelled')
+            ->exists();
+    }
+
+    /** Masih aktif padahal datang sebelum hari ini. */
+    public function isOverdue(): bool
+    {
+        return $this->isActive() && $this->check_in_at->lt(today());
+    }
 
     public function isActive(): bool
     {

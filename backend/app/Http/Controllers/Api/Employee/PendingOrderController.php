@@ -7,23 +7,24 @@ use App\Models\Arrival;
 use App\Models\Menu;
 use App\Models\PendingOrder;
 use App\Models\RentalItem;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
 class PendingOrderController extends Controller
 {
     /**
      * GET /api/employee/pending-orders
-     * Semua pending orders unpaid dari arrival active hari ini
+     * Semua pending orders unpaid dari arrival yang masih active
      */
     public function all(): JsonResponse
     {
         $orders = PendingOrder::with(['arrival.member.user'])
             ->where('payment_status', 'unpaid')
             ->whereHas('arrival', function ($q) {
-                $q->where('status', 'active')
-                    ->whereDate('check_in_at', Carbon::today());
+                $q->where('status', 'active');
             })
             ->orderBy('created_at', 'asc')
             ->get()
@@ -62,7 +63,11 @@ class PendingOrderController extends Controller
             'cancellation_reason' => 'required_if:status,cancelled|nullable|string|max:255',
         ]);
 
-        $order = PendingOrder::find($id);
+        return DB::transaction(function () use ($request, $id) {
+        // Urutan kunci sama dengan checkout: kedatangan dulu, baru pesanan.
+        $arrivalId = PendingOrder::whereKey($id)->value('arrival_id');
+        Arrival::whereKey($arrivalId)->lockForUpdate()->first();
+        $order = PendingOrder::lockForUpdate()->find($id);
 
         if (!$order) {
             return response()->json(['success' => false, 'message' => 'Order tidak ditemukan'], 404);
@@ -90,6 +95,7 @@ class PendingOrderController extends Controller
                 ],
             ],
         ]);
+        });
     }
 
     /**
@@ -105,7 +111,13 @@ class PendingOrderController extends Controller
             'items.*.quantity'  => 'required|integer|min:1',
         ]);
 
-        $arrival = Arrival::find($request->arrival_id);
+        // Satu item ditolak = seluruh pesanan dibatalkan.
+        return DB::transaction(function () use ($request) {
+        $reject = fn (string $message) => throw new HttpResponseException(
+            response()->json(['success' => false, 'message' => $message], 422)
+        );
+
+        $arrival = Arrival::lockForUpdate()->find($request->arrival_id);
 
         if ($arrival->status !== 'active') {
             return response()->json([
@@ -130,10 +142,7 @@ class PendingOrderController extends Controller
 
             if ($item['item_type'] === 'menu') {
                 if (empty($item['item_id'])) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => "items.{$index}.item_id wajib diisi untuk item_type menu",
-                    ], 422);
+                    $reject("items.{$index}.item_id wajib diisi untuk item_type menu");
                 }
 
                 $menu = Menu::whereNull('deleted_at')
@@ -141,10 +150,7 @@ class PendingOrderController extends Controller
                     ->find($item['item_id']);
 
                 if (!$menu) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Menu tidak tersedia',
-                    ], 422);
+                    $reject('Menu tidak tersedia');
                 }
 
                 $itemName  = $menu->name;
@@ -153,26 +159,17 @@ class PendingOrderController extends Controller
 
             } elseif ($item['item_type'] === 'rental') {
                 if (empty($item['item_id'])) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => "items.{$index}.item_id wajib diisi untuk item_type rental",
-                    ], 422);
+                    $reject("items.{$index}.item_id wajib diisi untuk item_type rental");
                 }
 
                 $rentalItem = RentalItem::find($item['item_id']);
 
                 if (!$rentalItem) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Rental item tidak ditemukan',
-                    ], 422);
+                    $reject('Rental item tidak ditemukan');
                 }
 
                 if (!$rentalItem->is_active) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => "Rental item '{$rentalItem->name}' tidak aktif",
-                    ], 422);
+                    $reject("Rental item '{$rentalItem->name}' tidak aktif");
                 }
 
                 $itemName  = $rentalItem->name;
@@ -211,6 +208,7 @@ class PendingOrderController extends Controller
                 'orders' => $createdOrders,
             ],
         ], 201);
+        });
     }
 
     /**
@@ -236,6 +234,7 @@ class PendingOrderController extends Controller
                 'unit_price' => $o->unit_price_snapshot,
                 'subtotal'   => $o->subtotal,
                 'source'     => $o->order_source,
+                'production_status' => $o->production_status,
             ]);
 
         return response()->json([

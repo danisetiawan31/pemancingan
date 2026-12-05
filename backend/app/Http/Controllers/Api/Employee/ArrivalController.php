@@ -63,7 +63,25 @@ class ArrivalController extends Controller
             $member = Member::with('user')->find($request->member_id);
 
             if ($member->user->status !== 'active') {
+                DB::rollBack();
                 return response()->json(['success' => false, 'message' => 'Member tidak aktif'], 422);
+            }
+
+            // Kedatangan lama yang masih punya tagihan tidak boleh ditutup otomatis.
+            $unpaidArrival = Arrival::where('member_id', $request->member_id)
+                ->where('status', 'active')
+                ->whereDate('check_in_at', '<', Carbon::today())
+                ->get()
+                ->first(fn (Arrival $old) => $old->hasBillableOrders());
+
+            if ($unpaidArrival) {
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Member masih punya tagihan yang belum dibayar sejak '
+                        . $unpaidArrival->check_in_at->format('d/m/Y')
+                        . '. Selesaikan di halaman Pembayaran.',
+                ], 422);
             }
 
             // Step 1: Auto-close arrival dari hari sebelumnya yang masih active
@@ -130,11 +148,14 @@ class ArrivalController extends Controller
 
     /**
      * GET /api/employee/today-arrivals
+     * Kedatangan hari ini, ditambah kedatangan lama yang belum check-out.
      */
     public function todayArrivals(): JsonResponse
     {
         $arrivals = Arrival::with(['member.user'])
-            ->whereDate('check_in_at', Carbon::today())
+            ->where(fn ($q) => $q
+                ->whereDate('check_in_at', Carbon::today())
+                ->orWhere('status', 'active'))
             ->orderBy('check_in_at', 'desc')
             ->get()
             ->map(function ($arrival) {
@@ -142,6 +163,7 @@ class ArrivalController extends Controller
                     return [
                         'arrival_id'     => $arrival->id,
                         'is_guest'       => true,
+                        'is_overdue'     => $arrival->isOverdue(),
                         'guest_name'     => $arrival->guest_name,
                         'name'           => $arrival->guest_name ?? 'Tamu',
                         'deposit_amount' => (float) $arrival->deposit_amount,
@@ -162,6 +184,7 @@ class ArrivalController extends Controller
                 return [
                     'arrival_id'     => $arrival->id,
                     'is_guest'       => false,
+                    'is_overdue'     => $arrival->isOverdue(),
                     'deposit_amount' => 0,
                     'member_id'      => $arrival->member->id,
                     'member_code'    => $arrival->member->member_id,
@@ -194,7 +217,8 @@ class ArrivalController extends Controller
             'notes' => 'nullable|string|max:500',
         ]);
 
-        $arrival = Arrival::with('member.user')->find($arrivalId);
+        return DB::transaction(function () use ($request, $arrivalId) {
+        $arrival = Arrival::with('member.user')->lockForUpdate()->find($arrivalId);
 
         if (!$arrival) {
             return response()->json(['success' => false, 'message' => 'Data kedatangan tidak ditemukan'], 404);
@@ -202,6 +226,14 @@ class ArrivalController extends Controller
 
         if ($arrival->status !== 'active') {
             return response()->json(['success' => false, 'message' => 'Member sudah check-out sebelumnya'], 422);
+        }
+
+        // Check-out manual hanya untuk pengunjung tanpa transaksi.
+        if ($arrival->hasBillableOrders()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Masih ada pesanan yang belum dibayar. Proses lewat halaman Pembayaran.',
+            ], 422);
         }
 
         $arrival->checkout($request->notes);
@@ -217,9 +249,12 @@ class ArrivalController extends Controller
                     'check_in_at'  => $arrival->check_in_at,
                     'check_out_at' => $arrival->check_out_at,
                     'duration'     => $arrival->duration,
+                    // Tanpa transaksi, deposit tamu dikembalikan penuh.
+                    'deposit_returned' => $arrival->is_guest ? (float) $arrival->deposit_amount : 0,
                 ],
             ],
         ]);
+        });
     }
 
     /**
@@ -268,7 +303,7 @@ class ArrivalController extends Controller
 
     /**
      * GET /api/employee/search-arrival?query=xxx
-     * Search dari arrival active hari ini saja (untuk Checkout page)
+     * Search dari semua arrival yang masih active (untuk Checkout page)
      */
     public function searchArrival(Request $request): JsonResponse
     {
@@ -280,7 +315,6 @@ class ArrivalController extends Controller
 
         $arrivals = Arrival::with(['member.user'])
             ->where('status', 'active')
-            ->whereDate('check_in_at', Carbon::today())
             ->where(function ($q) use ($query) {
                 $q->whereHas('member', fn($q2) => $q2->where('member_id', 'like', "%{$query}%"))
                     ->orWhereHas(

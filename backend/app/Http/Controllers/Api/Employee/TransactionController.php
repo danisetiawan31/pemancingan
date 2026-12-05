@@ -139,18 +139,35 @@ class TransactionController extends Controller
         'penalty_items'               => 'nullable|array',
         'penalty_items.*.name'        => 'required|string|max:100',
         'penalty_items.*.quantity'    => 'required|integer|min:1',
-        'penalty_items.*.unit_price'  => 'required|numeric|min:0',
+        'penalty_items.*.unit_price'  => [
+            'required',
+            'numeric',
+            'min:0',
+            function (string $attribute, mixed $value, \Closure $fail) use ($request) {
+                $index = explode('.', $attribute)[1];
+                $name  = $request->input("penalty_items.{$index}.name");
+                $price = config('penalties')[$name] ?? null;
+
+                if ($price === null || (float) $value !== (float) $price) {
+                    $fail('Jenis atau harga denda tidak sesuai daftar.');
+                }
+            },
+        ],
         'payment_method'              => 'nullable|in:cash,transfer,qris',
         'tips'                        => 'nullable|numeric|min:0',
         'notes'                       => 'nullable|string|max:500',
         'payment_proof'               => 'nullable|file|mimes:jpg,jpeg,png,webp|max:5120',
     ]);
 
+    $paymentProofPath = null;
+    $proofStored      = false;
+
     try {
         DB::beginTransaction();
 
-        // Step 1: Validate arrival
-        $arrival = Arrival::find($request->arrival_id);
+        // Step 1: Validate arrival. Baris dikunci agar checkout lain pada kedatangan
+        // yang sama menunggu, lalu melihat status yang sudah "completed".
+        $arrival = Arrival::lockForUpdate()->find($request->arrival_id);
 
         if (!$arrival) {
             DB::rollBack();
@@ -168,7 +185,7 @@ class TransactionController extends Controller
         // For member arrivals, validate member is active
         $member = null;
         if (!$isGuest) {
-            $member = \App\Models\Member::with('user')->find($arrival->member_id);
+            $member = \App\Models\Member::with('user')->lockForUpdate()->find($arrival->member_id);
 
             if (!$member || $member->user->status !== 'active') {
                 DB::rollBack();
@@ -207,6 +224,7 @@ class TransactionController extends Controller
             $activeVoucher = Voucher::where('member_id', $member->id)
                 ->where('status', 'unused')
                 ->orderBy('issued_at', 'asc')
+                ->lockForUpdate()
                 ->first();
         }
 
@@ -321,13 +339,10 @@ class TransactionController extends Controller
             ], 422);
         }
 
-        // Handle payment proof upload
-        $paymentProofPath = null;
+        // Nama file bukti bayar disimpan di DB; file-nya baru ditulis sebelum commit
+        // agar checkout yang dibatalkan tidak meninggalkan file.
         if ($request->hasFile('payment_proof')) {
-            $file             = $request->file('payment_proof');
-            $filename         = Str::uuid() . '.' . $file->getClientOriginalExtension();
-            $file->storeAs('payment-proofs', $filename, 'public');
-            $paymentProofPath = $filename; // simpan filename saja ke DB
+            $paymentProofPath = Str::uuid() . '.' . $request->file('payment_proof')->getClientOriginalExtension();
         }
 
         // Poin: penalty tidak ikut hitungan poin; guest selalu 0
@@ -463,6 +478,13 @@ class TransactionController extends Controller
                 'transaction_id' => $transaction->id,
             ]);
         }
+        if ($paymentProofPath) {
+            if (!$request->file('payment_proof')->storeAs('payment-proofs', $paymentProofPath, 'public')) {
+                throw new \RuntimeException('Gagal menyimpan bukti pembayaran');
+            }
+            $proofStored = true;
+        }
+
         DB::commit();
 
         return response()->json([
@@ -507,11 +529,18 @@ class TransactionController extends Controller
             ],
         ], 201);
 
-    } catch (\Exception $e) {
+    } catch (\Throwable $e) {
         DB::rollBack();
+
+        if ($proofStored) {
+            Storage::disk('public')->delete('payment-proofs/' . $paymentProofPath);
+        }
+
+        report($e);
+
         return response()->json([
             'success' => false,
-            'message' => 'Gagal memproses transaksi: ' . $e->getMessage(),
+            'message' => 'Gagal memproses pembayaran. Silakan coba lagi atau hubungi owner.',
         ], 500);
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Arrival;
 use App\Models\Menu;
 use App\Models\PendingOrder;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -98,6 +99,14 @@ class OrderController extends Controller
         }
 
         DB::transaction(function () use ($request, $arrival, $menus, &$created) {
+            // Menunggu checkout yang sedang berjalan, lalu pastikan kedatangan masih aktif.
+            if (Arrival::whereKey($arrival->id)->lockForUpdate()->value('status') !== 'active') {
+                throw new HttpResponseException(response()->json([
+                    'success' => false,
+                    'message' => 'Kunjungan Anda sudah selesai. Silakan hubungi pegawai.',
+                ], 422));
+            }
+
             foreach ($request->items as $item) {
                 $menu = $menus->get($item['menu_id']);
                 $qty = $item['quantity'];
