@@ -2,17 +2,11 @@
 
 import { useCallback } from "react";
 import { UserCircle, RefreshCw } from "lucide-react";
-import { formatDate, formatDateTime, formatCurrency } from "@/utils/utils";
+import { formatDateTime, formatCurrency } from "@/utils/utils";
 import { SearchModal } from "@/components/common/SearchModal";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/common/Button";
-
-const OverdueNote = ({ arrival }) =>
-  arrival.is_overdue ? (
-    <p className="text-xs font-medium text-amber-600">
-      Belum check-out sejak {formatDate(arrival.check_in_at)}
-    </p>
-  ) : null;
+import { OverdueNote } from "@/components/common/OverdueNote";
 
 /**
  * ArrivalPicker — reusable arrival selector that supports both members and guests.

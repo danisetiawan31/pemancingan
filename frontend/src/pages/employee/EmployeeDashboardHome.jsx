@@ -3,8 +3,69 @@ import { useRefreshOnActive } from "@/hooks/useRefreshOnActive";
 import employeeService from "@/services/employeeService";
 import { UserCheck, ClipboardList, Receipt, ShoppingCart } from "lucide-react";
 import FishStockStatus from "@/components/common/FishStockStatus";
-import { formatDate, formatDateTime, todayJakarta } from "@/utils/utils";
+import { formatDateTime, todayJakarta } from "@/utils/utils";
 import { Button } from "@/components/common/Button";
+import { OverdueNote } from "@/components/common/OverdueNote";
+
+const LISTED_UNFINISHED = 5;
+
+/** Kunjungan hari sebelumnya, dipisah dari pengunjung yang sedang ada di kolam. */
+function UnfinishedVisits({ arrivals, onPay, onShowAll }) {
+  return (
+    <div className="rounded-xl border border-amber-500/40 bg-card p-5">
+      <div className="flex items-center justify-between mb-1">
+        <h2 className="text-sm font-semibold text-foreground">
+          Belum Diselesaikan
+        </h2>
+        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-600">
+          {arrivals.length}
+        </span>
+      </div>
+      <p className="text-xs text-muted-foreground mb-4">
+        Kunjungan hari sebelumnya yang belum dibayar atau ditutup.
+      </p>
+      <div className="space-y-3">
+        {arrivals.slice(0, LISTED_UNFINISHED).map((arrival) => (
+          <div
+            key={arrival.arrival_id}
+            className="flex justify-between items-center gap-3 p-3 rounded-lg border border-border bg-muted/10"
+          >
+            <div className="min-w-0">
+              <p className="font-medium text-foreground text-sm">
+                {arrival.name}
+              </p>
+              <OverdueNote arrival={arrival} />
+            </div>
+            {arrival.unpaid_total > 0 ? (
+              <Button
+                size="sm"
+                className="shrink-0 gap-1.5"
+                onClick={() => onPay(arrival.arrival_id)}
+              >
+                <ShoppingCart className="w-4 h-4" />
+                Bayar
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0"
+                onClick={onShowAll}
+              >
+                Selesaikan
+              </Button>
+            )}
+          </div>
+        ))}
+        {arrivals.length > LISTED_UNFINISHED && (
+          <Button variant="outline" size="sm" fullWidth onClick={onShowAll}>
+            Lihat {arrivals.length - LISTED_UNFINISHED} lainnya
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function EmployeeDashboardHome({
   onGoToCheckout,
@@ -63,7 +124,10 @@ export default function EmployeeDashboardHome({
 
   useRefreshOnActive(isActive, () => fetchData({ silent: true }));
 
-  const activeArrivals = arrivals.filter((a) => a.status === "active");
+  const activeArrivals = arrivals.filter(
+    (a) => a.status === "active" && !a.is_overdue,
+  );
+  const unfinishedArrivals = arrivals.filter((a) => a.is_overdue);
   const pendingItems = pendingOrders.filter(
     (o) => o.production_status === "pending",
   );
@@ -158,6 +222,14 @@ export default function EmployeeDashboardHome({
         </div>
       </div>
 
+      {!loading && unfinishedArrivals.length > 0 && (
+        <UnfinishedVisits
+          arrivals={unfinishedArrivals}
+          onPay={onGoToCheckout}
+          onShowAll={() => onNavigate("arrivals")}
+        />
+      )}
+
       {/* Row 2: List kedatangan & order */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Left: Kedatangan Aktif */}
@@ -202,11 +274,6 @@ export default function EmployeeDashboardHome({
                       <p className="text-xs text-muted-foreground mt-0.5">
                         {formatDateTime(arrival.check_in_at)}
                       </p>
-                      {arrival.is_overdue && (
-                        <p className="text-xs font-medium text-amber-600">
-                          Belum check-out sejak {formatDate(arrival.check_in_at)}
-                        </p>
-                      )}
                     </div>
                     <Button
                       size="sm"

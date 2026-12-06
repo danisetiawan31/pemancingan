@@ -467,7 +467,7 @@ class TransactionController extends Controller
         // Step 12: Close arrival
         $arrival->update([
             'status'       => 'completed',
-            'check_out_at' => Carbon::now(),
+            'check_out_at' => $arrival->checkOutTime(),
         ]);
 
         // Tandai voucher sebagai used (member only)

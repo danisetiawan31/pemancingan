@@ -67,31 +67,28 @@ class ArrivalController extends Controller
                 return response()->json(['success' => false, 'message' => 'Member tidak aktif'], 422);
             }
 
-            // Kedatangan lama yang masih punya tagihan tidak boleh ditutup otomatis.
-            $unpaidArrival = Arrival::where('member_id', $request->member_id)
+            // Step 1: Kunjungan hari sebelumnya harus diselesaikan pegawai lebih dulu.
+            $unfinished = Arrival::where('member_id', $request->member_id)
                 ->where('status', 'active')
                 ->whereDate('check_in_at', '<', Carbon::today())
-                ->get()
-                ->first(fn (Arrival $old) => $old->hasBillableOrders());
+                ->orderBy('check_in_at')
+                ->get();
 
-            if ($unpaidArrival) {
+            if ($unfinished->isNotEmpty()) {
                 DB::rollBack();
+                $owing = $unfinished->first(fn (Arrival $old) => $old->hasBillableOrders());
+
                 return response()->json([
                     'success' => false,
-                    'message' => 'Member masih punya tagihan yang belum dibayar sejak '
-                        . $unpaidArrival->check_in_at->format('d/m/Y')
-                        . '. Selesaikan di halaman Pembayaran.',
+                    'message' => $owing
+                        ? 'Member masih punya tagihan yang belum dibayar sejak '
+                            . $owing->check_in_at->format('d/m/Y')
+                            . '. Selesaikan di halaman Pembayaran.'
+                        : 'Kunjungan member tanggal '
+                            . $unfinished->first()->check_in_at->format('d/m/Y')
+                            . ' belum diselesaikan. Tutup lewat daftar Belum Diselesaikan di Kedatangan Hari Ini.',
                 ], 422);
             }
-
-            // Step 1: Auto-close arrival dari hari sebelumnya yang masih active
-            Arrival::where('member_id', $request->member_id)
-                ->where('status', 'active')
-                ->whereDate('check_in_at', '<', Carbon::today())
-                ->update([
-                    'status'       => 'completed',
-                    'check_out_at' => Carbon::now(),
-                ]);
 
             // Step 2: Cek apakah sudah check-in hari ini dan masih active
             $existingArrival = Arrival::where('member_id', $request->member_id)
@@ -153,6 +150,7 @@ class ArrivalController extends Controller
     public function todayArrivals(): JsonResponse
     {
         $arrivals = Arrival::with(['member.user'])
+            ->withSum('billableOrders as unpaid_total', 'subtotal')
             ->where(fn ($q) => $q
                 ->whereDate('check_in_at', Carbon::today())
                 ->orWhere('status', 'active'))
@@ -164,6 +162,7 @@ class ArrivalController extends Controller
                         'arrival_id'     => $arrival->id,
                         'is_guest'       => true,
                         'is_overdue'     => $arrival->isOverdue(),
+                        'unpaid_total'   => (float) $arrival->unpaid_total,
                         'guest_name'     => $arrival->guest_name,
                         'name'           => $arrival->guest_name ?? 'Tamu',
                         'deposit_amount' => (float) $arrival->deposit_amount,
@@ -185,6 +184,7 @@ class ArrivalController extends Controller
                     'arrival_id'     => $arrival->id,
                     'is_guest'       => false,
                     'is_overdue'     => $arrival->isOverdue(),
+                    'unpaid_total'   => (float) $arrival->unpaid_total,
                     'deposit_amount' => 0,
                     'member_id'      => $arrival->member->id,
                     'member_code'    => $arrival->member->member_id,
@@ -233,6 +233,14 @@ class ArrivalController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Masih ada pesanan yang belum dibayar. Proses lewat halaman Pembayaran.',
+            ], 422);
+        }
+
+        // Menutup kunjungan lama perlu keterangan karena pegawai tidak melihat orangnya pulang.
+        if ($arrival->isOverdue() && blank($request->notes)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Catatan wajib diisi untuk menutup kunjungan hari sebelumnya.',
             ], 422);
         }
 
@@ -403,6 +411,7 @@ class ArrivalController extends Controller
         // Step 4: Cek arrival active (tanpa filter tanggal)
         $activeArrival = Arrival::where('member_id', $member->id)
             ->where('status', 'active')
+            ->orderBy('check_in_at')
             ->first();
 
         $tier = $member->getCurrentTier();
@@ -417,7 +426,11 @@ class ArrivalController extends Controller
                 'total_points' => $member->total_points,
                 'phone'        => $member->user->phone,
                 'active_arrival' => $activeArrival
-                    ? ['exists' => true, 'check_in_at' => $activeArrival->check_in_at]
+                    ? [
+                        'exists'      => true,
+                        'check_in_at' => $activeArrival->check_in_at,
+                        'is_overdue'  => $activeArrival->isOverdue(),
+                    ]
                     : ['exists' => false],
             ],
         ]);

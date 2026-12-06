@@ -49,14 +49,11 @@ it('menolak check-in dua kali pada hari yang sama', function () {
     expect(Arrival::count())->toBe(1);
 });
 
-it('menutup kedatangan kemarin saat member check-in lagi', function () {
-    $member    = makeMember();
-    $yesterday = arriveMember($member, ['check_in_at' => now()->subDay()]);
+it('mengizinkan check-in bila kunjungan kemarin sudah selesai', function () {
+    $member = makeMember();
+    arriveMember($member, ['check_in_at' => now()->subDay(), 'status' => 'completed']);
 
     checkInMember($member->id)->assertCreated();
-
-    expect($yesterday->refresh()->status)->toBe('completed')
-        ->and(Arrival::where('status', 'active')->count())->toBe(1);
 });
 
 it('menolak check-in member nonaktif tanpa meninggalkan transaksi database terbuka', function () {
@@ -74,10 +71,54 @@ it('menolak check-in selama masih ada tagihan lama yang belum dibayar', function
     $yesterday = arriveMember($member, ['check_in_at' => now()->subDay()]);
     addOrder($yesterday);
 
-    checkInMember($member->id)->assertUnprocessable();
+    checkInMember($member->id)
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Member masih punya tagihan yang belum dibayar sejak 09/03/2026. Selesaikan di halaman Pembayaran.');
 
     expect($yesterday->refresh()->status)->toBe('active')
         ->and(Arrival::count())->toBe(1);
+});
+
+it('menolak check-in selama kunjungan lama tanpa pesanan belum ditutup', function () {
+    $member    = makeMember();
+    $yesterday = arriveMember($member, ['check_in_at' => now()->subDay()]);
+
+    checkInMember($member->id)
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Kunjungan member tanggal 09/03/2026 belum diselesaikan. Tutup lewat daftar Belum Diselesaikan di Kedatangan Hari Ini.');
+
+    expect($yesterday->refresh()->status)->toBe('active')
+        ->and($yesterday->check_out_at)->toBeNull()
+        ->and(Arrival::count())->toBe(1);
+});
+
+it('menyebut kunjungan yang bertagihan lebih dulu bila ada beberapa kunjungan lama', function () {
+    $member = makeMember();
+    arriveMember($member, ['check_in_at' => now()->subDays(3)]);
+    addOrder(arriveMember($member, ['check_in_at' => now()->subDay()]));
+
+    checkInMember($member->id)
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Member masih punya tagihan yang belum dibayar sejak 09/03/2026. Selesaikan di halaman Pembayaran.');
+});
+
+it('mengizinkan check-in setelah kunjungan lama ditutup dengan catatan', function () {
+    $member = makeMember();
+    $old    = arriveMember($member, ['check_in_at' => now()->subDay()]);
+
+    manualCheckOut($old, 'Hanya memancing, pulang saat tutup')->assertOk();
+
+    checkInMember($member->id)->assertCreated();
+});
+
+it('mengizinkan check-in setelah tagihan lama dibayar', function () {
+    $member = makeMember();
+    $old    = arriveMember($member, ['check_in_at' => now()->subDay()]);
+    addOrder($old);
+
+    checkout($old)->assertCreated();
+
+    checkInMember($member->id)->assertCreated();
 });
 
 it('menampilkan kedatangan lama yang masih aktif dengan penanda', function () {
@@ -100,9 +141,9 @@ it('dapat membayar kedatangan dari hari sebelumnya', function () {
 
 // ── Check-out manual (pulang tanpa transaksi) ───────────────────
 
-function manualCheckOut(Arrival $arrival)
+function manualCheckOut(Arrival $arrival, ?string $notes = null)
 {
-    return test()->postJson("/api/employee/check-out/{$arrival->id}");
+    return test()->postJson("/api/employee/check-out/{$arrival->id}", ['notes' => $notes]);
 }
 
 it('mengeluarkan member tanpa transaksi', function () {
@@ -133,6 +174,98 @@ it('menolak check-out manual selama masih ada pesanan yang harus dibayar', funct
 it('menolak check-out manual untuk kedatangan yang sudah selesai', function () {
     manualCheckOut(arriveGuest(attributes: ['status' => 'completed']))->assertUnprocessable();
 });
+
+// ── Kunjungan lama yang belum diselesaikan ──────────────────────
+// Hari ini pada test adalah 10 Maret 2026; kolam tutup pukul 19.00.
+
+it('mewajibkan catatan untuk menutup kunjungan lama tanpa transaksi', function (?string $notes) {
+    $old = arriveMember(attributes: ['check_in_at' => now()->subDay()]);
+
+    manualCheckOut($old, $notes)
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Catatan wajib diisi untuk menutup kunjungan hari sebelumnya.');
+
+    expect($old->refresh()->status)->toBe('active');
+})->with([null, '', '   ']);
+
+it('tidak mewajibkan catatan untuk check-out manual kunjungan hari ini', function () {
+    manualCheckOut(arriveMember())->assertOk();
+});
+
+it('mencatat jam tutup hari kunjungan saat kunjungan lama ditutup', function () {
+    $old = arriveMember(attributes: ['check_in_at' => '2026-03-07 14:30:00']);
+
+    manualCheckOut($old, 'Pulang saat tutup')
+        ->assertOk()
+        ->assertJsonPath('data.arrival.duration', '4 jam 30 menit');
+
+    expect($old->refresh()->check_out_at->format('Y-m-d H:i:s'))->toBe('2026-03-07 19:00:00')
+        ->and($old->notes)->toBe('Pulang saat tutup');
+});
+
+it('mencatat jam tutup hari kunjungan saat kunjungan lama dibayar, uangnya tetap masuk hari ini', function () {
+    $old = arriveGuest(deposit: 0, attributes: ['check_in_at' => '2026-03-09 08:00:00']);
+    addOrder($old);
+
+    checkout($old)->assertCreated();
+
+    expect($old->refresh()->check_out_at->format('Y-m-d H:i:s'))->toBe('2026-03-09 19:00:00')
+        ->and(Transaction::sole()->transaction_date->format('Y-m-d H:i:s'))->toBe('2026-03-10 10:00:00');
+});
+
+it('tidak menghasilkan durasi mundur bila kunjungan lama datang setelah jam tutup', function () {
+    $old = arriveGuest(attributes: ['check_in_at' => '2026-03-09 20:15:00']);
+
+    manualCheckOut($old, 'Dicatat setelah tutup')->assertOk();
+
+    expect($old->refresh()->check_out_at->format('Y-m-d H:i:s'))->toBe('2026-03-09 20:15:00');
+});
+
+it('mencatat waktu sebenarnya untuk kunjungan hari ini, termasuk setelah jam tutup', function (string $path) {
+    $arrival = arriveGuest(deposit: 0);
+    addOrder($arrival, status: $path === 'bayar' ? 'done' : 'cancelled');
+    $this->travelTo('2026-03-10 20:30:00');
+
+    $path === 'bayar' ? checkout($arrival)->assertCreated() : manualCheckOut($arrival)->assertOk();
+
+    expect($arrival->refresh()->check_out_at->format('Y-m-d H:i:s'))->toBe('2026-03-10 20:30:00');
+})->with(['bayar', 'tanpa transaksi']);
+
+it('mengikuti jam tutup dari konfigurasi', function () {
+    config(['operational.closing_time' => '21:00']);
+    $old = arriveMember(attributes: ['check_in_at' => '2026-03-09 08:00:00']);
+
+    manualCheckOut($old, 'Pulang saat tutup')->assertOk();
+
+    expect($old->refresh()->check_out_at->format('H:i'))->toBe('21:00');
+});
+
+it('melaporkan nilai pesanan yang belum dibayar pada tiap kedatangan', function () {
+    $owing = arriveMember(attributes: ['check_in_at' => now()->subDay()]);
+    addOrder($owing, price: 15000, quantity: 2);
+    addOrder($owing, price: 5000, status: 'pending');
+    addOrder($owing, price: 99000, status: 'cancelled');
+    addOrder($owing, price: 77000)->update(['payment_status' => 'paid']);
+
+    $clean = arriveGuest(attributes: ['check_in_at' => now()->subDay()]);
+
+    $arrivals = collect($this->getJson('/api/employee/today-arrivals')->assertOk()->json('data.arrivals'))
+        ->keyBy('arrival_id');
+
+    expect($arrivals[$owing->id]['unpaid_total'])->toEqual(35000)
+        ->and($arrivals[$clean->id]['unpaid_total'])->toEqual(0);
+});
+
+it('memberi tahu pemindai QR bahwa kedatangan aktif berasal dari hari sebelumnya', function (int $daysAgo, bool $overdue) {
+    $member = makeMember();
+    arriveMember($member, ['check_in_at' => now()->subDays($daysAgo)]);
+
+    $this->postJson('/api/employee/resolve-qr', ['qr_hash' => $member->qr_code_hash, 'member_id' => $member->member_id])
+        ->assertOk()
+        ->assertJsonPath('data.active_arrival.is_overdue', $overdue);
+})->with([[0, false], [1, true]]);
+
+// ── QR ──────────────────────────────────────────────────────────
 
 it('mengenali QR member yang valid beserta status kedatangannya', function () {
     $member = makeMember();

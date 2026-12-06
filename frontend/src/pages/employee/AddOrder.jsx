@@ -62,7 +62,10 @@ const AddOrder = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
       try {
         const res = await rentalService.getActiveRentalItems();
         if (res.success) {
-          const items = res.data.rental_items ?? [];
+          // Alat nonaktif ditolak server, jadi tidak ditawarkan.
+          const items = (res.data.rental_items ?? []).filter(
+            (item) => item.is_active,
+          );
           setRentalItems(items);
           setRentalQuantities((prev) => keepListed(prev, items));
         }

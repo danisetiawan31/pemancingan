@@ -70,6 +70,8 @@ const TodayArrivals = ({ onGoToCheckout, isActive }) => {
       : true;
     return matchStatus && matchType && matchSearch;
   });
+  const todayArrivals = filteredArrivals.filter((a) => !a.is_overdue);
+  const unfinishedArrivals = filteredArrivals.filter((a) => a.is_overdue);
 
   const closeCheckoutModal = () => {
     setCheckoutModal({ open: false, arrival: null, notes: "", bill: null });
@@ -118,11 +120,16 @@ const TodayArrivals = ({ onGoToCheckout, isActive }) => {
       if (res.success) {
         const { display_name: name, deposit_returned: deposit } =
           res.data.arrival;
-        toast.success(
-          deposit > 0
-            ? `${name} berhasil check-out. Kembalikan deposit ${formatCurrency(deposit)}`
-            : `${name} berhasil check-out`,
-        );
+        const wasOverdue = checkoutModal.arrival.is_overdue;
+        let message = wasOverdue
+          ? `Kunjungan ${name} ditutup`
+          : `${name} berhasil check-out`;
+        if (deposit > 0) {
+          message += wasOverdue
+            ? `. Deposit ${formatCurrency(deposit)}: kembalikan bila belum`
+            : `. Kembalikan deposit ${formatCurrency(deposit)}`;
+        }
+        toast.success(message);
         closeCheckoutModal();
         fetchArrivals();
       }
@@ -135,19 +142,30 @@ const TodayArrivals = ({ onGoToCheckout, isActive }) => {
     }
   };
 
-  const { arrival: target, bill } = checkoutModal;
+  const { arrival: target, bill, notes } = checkoutModal;
   const hasUnpaid = bill?.count > 0;
+  const isOverdue = Boolean(target?.is_overdue);
+  const needsNotes = isOverdue && !notes.trim();
   const visitorType = target?.is_guest ? "tamu" : "member";
-  const depositNote =
-    target?.deposit_amount > 0
-      ? ` Kembalikan deposit ${formatCurrency(target.deposit_amount)} ke tamu.`
-      : "";
+  let depositNote = "";
+  if (target?.deposit_amount > 0) {
+    const deposit = formatCurrency(target.deposit_amount);
+    depositNote = isOverdue
+      ? ` Deposit ${deposit}: pastikan sudah dikembalikan, atau tulis keterangannya di catatan.`
+      : ` Kembalikan deposit ${deposit} ke tamu.`;
+  }
   let checkoutDescription = "Memeriksa pesanan...";
   if (hasUnpaid) {
     checkoutDescription = `${target?.name} masih punya ${bill.count} pesanan belum dibayar (${formatCurrency(bill.total)}). Check-out manual tidak bisa dilakukan, proses lewat Pembayaran.`;
+  } else if (bill && isOverdue) {
+    checkoutDescription = `Tutup kunjungan ${visitorType} ${target.name} tanggal ${formatDate(target.check_in_at)} tanpa transaksi? Waktu pulang dicatat pada jam tutup hari itu.${depositNote}`;
   } else if (bill) {
     checkoutDescription = `Check-out ${visitorType} ${target?.name} tanpa transaksi?${depositNote}`;
   }
+  let confirmTitle = isOverdue ? "Tutup Kunjungan Lama" : "Konfirmasi Check-out";
+  if (hasUnpaid) confirmTitle = "Pesanan Belum Dibayar";
+  let confirmLabel = isOverdue ? "Ya, Tutup" : "Ya, Check-out";
+  if (hasUnpaid) confirmLabel = "Buka Pembayaran";
 
   const arrivalColumns = [
     { key: "name", header: "Nama", render: (row) => row.name },
@@ -172,16 +190,7 @@ const TodayArrivals = ({ onGoToCheckout, isActive }) => {
     {
       key: "check_in_at",
       header: "Registrasi",
-      render: (row) => (
-        <div>
-          {formatDateTime(row.check_in_at)}
-          {row.is_overdue && (
-            <p className="text-xs font-medium text-amber-600">
-              Belum check-out sejak {formatDate(row.check_in_at)}
-            </p>
-          )}
-        </div>
-      ),
+      render: (row) => formatDateTime(row.check_in_at),
     },
     {
       key: "duration",
@@ -195,12 +204,43 @@ const TodayArrivals = ({ onGoToCheckout, isActive }) => {
     },
   ];
 
+  const unfinishedColumns = [
+    arrivalColumns[0],
+    arrivalColumns[1],
+    {
+      key: "check_in_at",
+      header: "Registrasi",
+      render: (row) => formatDateTime(row.check_in_at),
+    },
+    {
+      key: "unpaid_total",
+      header: "Tagihan",
+      render: (row) =>
+        row.unpaid_total > 0 ? (
+          <span className="font-medium text-red-600">
+            Tunggakan {formatCurrency(row.unpaid_total)}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">Tanpa pesanan</span>
+        ),
+    },
+  ];
+
+  const manualCheckoutAction = {
+    label: "Manual Check-out",
+    onClick: openCheckoutModal,
+  };
+  const paymentAction = {
+    label: "Buka Pembayaran",
+    onClick: (row) => onGoToCheckout(row.arrival_id),
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          Total: {filteredArrivals.length} kedatangan
+          Total: {todayArrivals.length} kedatangan
         </p>
       </div>
 
@@ -241,22 +281,44 @@ const TodayArrivals = ({ onGoToCheckout, isActive }) => {
         </Button>
       </div>
 
+      {/* Kunjungan hari sebelumnya */}
+      {!loading && unfinishedArrivals.length > 0 && (
+        <section className="space-y-2">
+          <div>
+            <h2 className="text-sm font-semibold text-amber-600">
+              Belum Diselesaikan ({unfinishedArrivals.length})
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Kunjungan hari sebelumnya. Member belum bisa registrasi lagi
+              sebelum kunjungannya dibayar atau ditutup.
+            </p>
+          </div>
+          <DataTable
+            columns={unfinishedColumns}
+            data={unfinishedArrivals}
+            minColumnWidth={120}
+            getRowActions={(row) =>
+              row.unpaid_total > 0
+                ? [paymentAction]
+                : [manualCheckoutAction, paymentAction]
+            }
+          />
+          <h2 className="pt-4 text-sm font-semibold text-foreground">
+            Hari Ini
+          </h2>
+        </section>
+      )}
+
       {/* Table */}
       <DataTable
         columns={arrivalColumns}
-        data={filteredArrivals}
+        data={todayArrivals}
         minColumnWidth={120}
         loading={loading}
         emptyMessage="Tidak ada data kedatangan"
-        getRowActions={(row) => {
-          if (row.status !== "active") return [];
-          return [
-            {
-              label: "Manual Check-out",
-              onClick: () => openCheckoutModal(row),
-            },
-          ];
-        }}
+        getRowActions={(row) =>
+          row.status === "active" ? [manualCheckoutAction] : []
+        }
       />
 
       {/* Checkout Confirm Dialog */}
@@ -266,15 +328,19 @@ const TodayArrivals = ({ onGoToCheckout, isActive }) => {
           onClose={closeCheckoutModal}
           onConfirm={hasUnpaid ? goToPayment : handleManualCheckout}
           variant="warning"
-          title={hasUnpaid ? "Pesanan Belum Dibayar" : "Konfirmasi Check-out"}
+          title={confirmTitle}
           description={checkoutDescription}
-          inputLabel={bill && !hasUnpaid ? "Catatan (opsional)" : undefined}
+          inputLabel={
+            bill && !hasUnpaid
+              ? `Catatan (${isOverdue ? "wajib" : "opsional"})`
+              : undefined
+          }
           inputValue={checkoutModal.notes}
           onInputChange={(e) =>
             setCheckoutModal((p) => ({ ...p, notes: e.target.value }))
           }
-          confirmLabel={hasUnpaid ? "Buka Pembayaran" : "Ya, Check-out"}
-          confirmDisabled={!bill}
+          confirmLabel={confirmLabel}
+          confirmDisabled={!bill || (!hasUnpaid && needsNotes)}
           loading={submitLoading}
         />
       )}

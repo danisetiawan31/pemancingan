@@ -5,6 +5,7 @@ import { formatCurrency } from "@/utils/utils";
 import { DataTable } from "@/components/common/DataTable";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
+import { Button } from "@/components/common/Button";
 
 const pendingOrderColumns = [
   {
@@ -37,6 +38,41 @@ const pendingOrderColumns = [
   },
 ];
 
+/** Daftar bertumpuk untuk HP; tabel enam kolom tidak muat di layar sempit. */
+function PendingOrderList({ orders, onCancel }) {
+  return (
+    <ul className="sm:hidden divide-y divide-border rounded-lg border border-border bg-card">
+      {orders.map((order) => (
+        <li key={order.id} className="space-y-2 p-3 text-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-medium text-foreground">{order.name}</p>
+              <p className="text-xs text-muted-foreground">
+                {order.quantity} × {formatCurrency(order.unit_price)}
+              </p>
+            </div>
+            <p className="shrink-0 font-medium text-foreground">
+              {formatCurrency(order.subtotal)}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={order.item_type} />
+            <StatusBadge status={order.production_status} />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto text-red-500 hover:text-red-600"
+              onClick={() => onCancel(order)}
+            >
+              Batalkan
+            </Button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function PendingOrderSection({
   pendingLoading,
   selectedArrival,
@@ -45,6 +81,11 @@ export function PendingOrderSection({
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [orderToCancel, setOrderToCancel] = useState(null);
+
+  const askCancel = (order) => {
+    setOrderToCancel(order);
+    setConfirmOpen(true);
+  };
 
   return (
     <section className="space-y-3">
@@ -69,21 +110,18 @@ export function PendingOrderSection({
       ) : pendingOrders.length === 0 ? (
         <p className="text-sm text-muted-foreground">Tidak ada pesanan</p>
       ) : (
-        <DataTable
-          columns={pendingOrderColumns}
-          data={pendingOrders}
-          minColumnWidth={100}
-          getRowActions={(row) => [
-            {
-              label: "Batalkan",
-              variant: "danger",
-              onClick: () => {
-                setOrderToCancel(row);
-                setConfirmOpen(true);
-              },
-            },
-          ]}
-        />
+        <>
+          <PendingOrderList orders={pendingOrders} onCancel={askCancel} />
+          <DataTable
+            className="hidden sm:block"
+            columns={pendingOrderColumns}
+            data={pendingOrders}
+            minColumnWidth={100}
+            getRowActions={() => [
+              { label: "Batalkan", variant: "danger", onClick: askCancel },
+            ]}
+          />
+        </>
       )}
 
       <ConfirmDialog

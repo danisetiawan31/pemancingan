@@ -48,7 +48,8 @@ Butuh MySQL dan Redis; alternatifnya Laravel Sail (`backend/compose.yaml`). Fron
 - Setiap pengunjung di-check-out oleh pegawai: lewat Pembayaran, atau "Manual Check-out" bila tanpa transaksi (ditolak selama ada pesanan yang belum dibatalkan; deposit tamu dikembalikan penuh).
 - Deposit tamu yang melebihi tagihan dikembalikan sisanya. Sisa voucher yang melebihi tagihan hangus.
 - Semua pesanan yang tidak dibatalkan ditagih, termasuk yang belum "Selesai".
-- Kedatangan lama yang belum check-out tetap tampil (`is_overdue`) dan bisa dibayar, tetapi tidak bisa ditambah pesanan.
+- Kedatangan lama yang belum check-out (`is_overdue`) tampil terpisah di daftar "Belum Diselesaikan", tidak dihitung sebagai kedatangan aktif. Bisa dibayar atau ditutup tanpa transaksi (catatan wajib), tetapi tidak bisa ditambah pesanan. Waktu pulangnya dicatat pada jam tutup hari kunjungan (`backend/config/operational.php`).
+- Member tidak bisa registrasi selama ada kunjungan lama yang belum diselesaikan; tidak ada penutupan otomatis.
 - Harga denda tetap: `backend/config/penalties.php`, samakan dengan `PenaltySection.jsx`.
 - Checkout, check-out manual, dan perubahan pesanan mengunci baris `arrivals` lebih dulu; ikuti urutan ini.
 

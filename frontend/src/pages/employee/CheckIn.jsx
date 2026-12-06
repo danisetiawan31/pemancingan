@@ -455,7 +455,9 @@ const CheckIn = ({ onNavigateToAddOrder }) => {
               {scanResult.active_arrival?.exists ? (
                 <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-4 space-y-2">
                   <p className="text-yellow-600 font-medium text-sm">
-                    Member sedang aktif, registrasi pukul{" "}
+                    {scanResult.active_arrival.is_overdue
+                      ? "Kunjungan sebelumnya belum diselesaikan lewat Pembayaran atau Kedatangan Hari Ini, registrasi "
+                      : "Member sedang aktif, registrasi pukul "}
                     {formatDateTime(scanResult.active_arrival.check_in_at)}
                   </p>
                   <div className="flex gap-2">

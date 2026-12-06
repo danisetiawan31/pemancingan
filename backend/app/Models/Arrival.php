@@ -3,6 +3,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 
 class Arrival extends Model
@@ -49,13 +50,17 @@ class Arrival extends Model
 
     // ===== METHODS =====
 
-    /** Masih ada pesanan yang harus dibayar (belum lunas dan tidak dibatalkan). */
-    public function hasBillableOrders(): bool
+    /** Pesanan yang harus dibayar: belum lunas dan tidak dibatalkan. */
+    public function billableOrders()
     {
         return $this->pendingOrders()
             ->where('payment_status', 'unpaid')
-            ->where('production_status', '!=', 'cancelled')
-            ->exists();
+            ->where('production_status', '!=', 'cancelled');
+    }
+
+    public function hasBillableOrders(): bool
+    {
+        return $this->billableOrders()->exists();
     }
 
     /** Masih aktif padahal datang sebelum hari ini. */
@@ -69,11 +74,28 @@ class Arrival extends Model
         return $this->status === 'active';
     }
 
+    /**
+     * Waktu pulang yang dicatat saat kedatangan diselesaikan. Kunjungan dari hari
+     * sebelumnya dianggap selesai pada jam tutup hari itu, bukan saat dicatat.
+     */
+    public function checkOutTime(): CarbonInterface
+    {
+        if ($this->check_in_at->gte(today())) {
+            return now();
+        }
+
+        $closing = $this->check_in_at->copy()
+            ->setTimeFromTimeString(config('operational.closing_time'));
+
+        // Datang setelah jam tutup tidak boleh menghasilkan durasi mundur.
+        return $closing->max($this->check_in_at);
+    }
+
     public function checkout(?string $notes = null): bool
     {
         return $this->update([
             'status' => 'completed',
-            'check_out_at' => now(),
+            'check_out_at' => $this->checkOutTime(),
             'notes' => $notes ?? $this->notes,
         ]);
     }
