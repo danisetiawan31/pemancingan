@@ -1,0 +1,98 @@
+/* Tema popover driver.js, mengikuti warna shadcn proyek ini. */
+
+.driver-popover.tour-popover {
+  font-family: inherit;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 1.25rem;
+  min-width: 280px;
+  max-width: min(380px, calc(100vw - 2rem));
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+}
+
+.tour-popover .driver-popover-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+  padding-right: 1.5rem;
+}
+
+.tour-popover .driver-popover-description {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--popover-foreground);
+  white-space: pre-line;
+}
+
+.tour-popover .driver-popover-progress-text {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.tour-popover .driver-popover-footer {
+  margin-top: 1rem;
+  gap: 0.5rem;
+}
+
+.tour-popover .driver-popover-footer button {
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  padding: 0.5rem 0.9rem;
+  text-shadow: none;
+  cursor: pointer;
+}
+
+.driver-popover.tour-popover .driver-popover-footer .driver-popover-next-btn,
+.driver-popover.tour-popover .driver-popover-footer .driver-popover-next-btn:hover,
+.driver-popover.tour-popover .driver-popover-footer .driver-popover-next-btn:focus {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: 1px solid var(--primary);
+}
+
+.driver-popover.tour-popover .driver-popover-footer .driver-popover-next-btn:hover {
+  filter: brightness(0.95);
+}
+
+.driver-popover.tour-popover .driver-popover-footer .driver-popover-next-btn:focus-visible,
+.driver-popover.tour-popover .driver-popover-footer .driver-popover-prev-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.driver-popover.tour-popover .driver-popover-footer .driver-popover-prev-btn,
+.driver-popover.tour-popover .driver-popover-footer .driver-popover-prev-btn:focus {
+  background: transparent;
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+}
+
+.driver-popover.tour-popover .driver-popover-footer .driver-popover-prev-btn:hover {
+  background: var(--muted);
+}
+
+.tour-popover .driver-popover-close-btn {
+  color: var(--muted-foreground);
+}
+
+.tour-popover .driver-popover-close-btn:hover {
+  color: var(--popover-foreground);
+}
+
+.tour-popover .driver-popover-arrow-side-top.driver-popover-arrow {
+  border-top-color: var(--popover);
+}
+.tour-popover .driver-popover-arrow-side-bottom.driver-popover-arrow {
+  border-bottom-color: var(--popover);
+}
+.tour-popover .driver-popover-arrow-side-left.driver-popover-arrow {
+  border-left-color: var(--popover);
+}
+.tour-popover .driver-popover-arrow-side-right.driver-popover-arrow {
+  border-right-color: var(--popover);
+}

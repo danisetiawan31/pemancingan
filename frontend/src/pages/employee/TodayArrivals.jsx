@@ -274,6 +274,7 @@ const TodayArrivals = ({ onGoToCheckout, isActive, operational }) => {
         </p>
       </div>
 
+      <div data-tour="arrivals-filter" className="space-y-6">
       {/* Type filter */}
       <TabsNav
         value={typeFilter}
@@ -310,6 +311,7 @@ const TodayArrivals = ({ onGoToCheckout, isActive, operational }) => {
           Refresh
         </Button>
       </div>
+      </div>
 
       {/* Kunjungan hari sebelumnya */}
       {!loading && unfinishedArrivals.length > 0 && (
@@ -340,6 +342,7 @@ const TodayArrivals = ({ onGoToCheckout, isActive, operational }) => {
       )}
 
       {/* Table */}
+      <div data-tour="arrivals-table">
       <DataTable
         columns={arrivalColumns}
         data={todayArrivals}
@@ -354,6 +357,7 @@ const TodayArrivals = ({ onGoToCheckout, isActive, operational }) => {
             : [paymentAction, manualCheckoutAction];
         }}
       />
+      </div>
 
       {/* Checkout Confirm Dialog */}
       {checkoutModal.arrival && (

@@ -29,6 +29,7 @@ export default function DashboardLayout({
   user,
   unreadCount,
   onLogout,
+  help,
   children,
 }) {
   const navigate = useNavigate();
@@ -58,7 +59,7 @@ export default function DashboardLayout({
         </SidebarHeader>
 
         {/* ── Navigation ── */}
-        <SidebarContent>
+        <SidebarContent data-tour="sidebar">
           {navGroups.map((group, gi) => (
             <SidebarGroup key={gi}>
               {group.label && (
@@ -125,10 +126,12 @@ export default function DashboardLayout({
         {/* Topbar */}
         <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 sticky top-0 z-1 bg-background">
           <div className="flex items-center gap-2 flex-1">
-            <SidebarTrigger className="-ml-1" />
+            <SidebarTrigger className="-ml-1" data-tour="menu-button" />
             <Separator orientation="vertical" className="mr-2 !h-4" />
             <span className="text-md font-medium truncate">{activeLabel}</span>
           </div>
+
+          {help}
 
           {/* Notification bell */}
           <button

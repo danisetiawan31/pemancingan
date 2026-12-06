@@ -319,11 +319,13 @@ const CheckIn = ({ onNavigateToAddOrder, operational }) => {
       </FormDialog>
 
       {/* Tab Navigation */}
-      <TabsNav
-        items={TAB_ITEMS}
-        value={activeTab}
-        onValueChange={setActiveTab}
-      />
+      <div data-tour="checkin-tabs" className="mx-auto w-fit max-w-full">
+        <TabsNav
+          items={TAB_ITEMS}
+          value={activeTab}
+          onValueChange={setActiveTab}
+        />
+      </div>
 
       {isClosed && (
         <div
@@ -340,6 +342,7 @@ const CheckIn = ({ onNavigateToAddOrder, operational }) => {
         </div>
       )}
 
+      <div data-tour="checkin-content" className="space-y-6">
       {/* ===== MANUAL TAB ===== */}
       {activeTab === "manual" && (
         <div className="space-y-4">
@@ -602,6 +605,7 @@ const CheckIn = ({ onNavigateToAddOrder, operational }) => {
           </Button>
         </div>
       )}
+      </div>
     </div>
   );
 };

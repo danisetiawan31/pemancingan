@@ -140,7 +140,10 @@ const TransactionHistory = ({ isActive }) => {
   return (
     <div className="space-y-4">
       {/* Filter Section */}
-      <div className="p-4 bg-background border border-border rounded-lg">
+      <div
+        data-tour="history-filter"
+        className="p-4 bg-background border border-border rounded-lg"
+      >
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <Label className="block text-xs mb-1">Dari</Label>

@@ -168,7 +168,7 @@ export default function MenuAvailability({ isActive }) {
   return (
     <div className="space-y-10 p-1">
       {/* ===== Menu Availability ===== */}
-      <section className="space-y-4">
+      <section data-tour="menu-list" className="space-y-4">
         <div className="flex items-center gap-2">
           <UtensilsCrossed className="w-5 h-5" />
           <h2 className="text-lg font-semibold text-foreground">

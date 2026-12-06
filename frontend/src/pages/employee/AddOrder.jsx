@@ -397,7 +397,7 @@ const AddOrder = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
   return (
     <div className="space-y-8">
       {/* ===== 1. PILIH ARRIVAL ===== */}
-      <section className="space-y-3">
+      <section data-tour="addorder-pick" className="space-y-3">
         <SectionHeader n={1} label="Pilih Member (Kedatangan Hari Ini)" />
 
         <ArrivalPicker
@@ -410,7 +410,7 @@ const AddOrder = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
       </section>
 
       {/* ===== 2. MENU ===== */}
-      <section className="space-y-3">
+      <section data-tour="addorder-menu" className="space-y-3">
         <SectionHeader n={2} label="Makanan & Minuman" />
         <DataTable
           columns={menuColumns}
@@ -441,7 +441,7 @@ const AddOrder = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
       </section>
 
       {/* ===== 4. RINGKASAN & SUBMIT ===== */}
-      <section className="space-y-4">
+      <section data-tour="addorder-submit" className="space-y-4">
         <SectionHeader n={4} label="Ringkasan & Simpan" />
 
         {hasItems && (

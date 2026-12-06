@@ -511,48 +511,64 @@ const Checkout = ({ preselectArrivalId, onPreselectConsumed, isActive }) => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Left: main sections */}
         <div className="lg:col-span-2 space-y-6">
-          <MemberSection
-            fetchLoading={fetchLoading}
-            selectedArrival={selectedArrival}
-            arrivals={arrivals}
-            onSelect={handlePickArrival}
-            onClear={handleClearArrival}
-          />
+          <div data-tour="checkout-member">
+            <MemberSection
+              fetchLoading={fetchLoading}
+              selectedArrival={selectedArrival}
+              arrivals={arrivals}
+              onSelect={handlePickArrival}
+              onClear={handleClearArrival}
+            />
+          </div>
 
-          <PendingOrderSection
-            pendingLoading={pendingLoading}
-            selectedArrival={selectedArrival}
-            pendingOrders={pendingOrders}
-            onCancelOrder={handleCancelOrder}
-          />
+          <div data-tour="checkout-orders">
+            <PendingOrderSection
+              pendingLoading={pendingLoading}
+              selectedArrival={selectedArrival}
+              pendingOrders={pendingOrders}
+              onCancelOrder={handleCancelOrder}
+            />
+          </div>
 
-          <FishSection
-            fishTypes={fishTypes}
-            fishItems={fishItems}
-            onWeightChange={handleFishWeightChange}
-          />
+          <div data-tour="checkout-fish">
+            <FishSection
+              fishTypes={fishTypes}
+              fishItems={fishItems}
+              onWeightChange={handleFishWeightChange}
+            />
+          </div>
 
-          <PenaltySection
-            penaltyItems={penaltyItems}
-            onAdd={handleAddPenalty}
-            onRemove={handleRemovePenalty}
-          />
+          <div data-tour="checkout-penalty">
+            <PenaltySection
+              penaltyItems={penaltyItems}
+              onAdd={handleAddPenalty}
+              onRemove={handleRemovePenalty}
+            />
+          </div>
         </div>
 
         {/* Right: sticky sidebar — desktop only */}
         <div className="hidden lg:block lg:self-stretch">
           {/* Di bawah topbar (h-16); bergulir sendiri bila lebih tinggi dari layar */}
           <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto space-y-4">
-            <SummarySection {...summaryProps} />
-            <PaymentSection {...paymentProps} />
+            <div data-tour="checkout-summary">
+              <SummarySection {...summaryProps} />
+            </div>
+            <div data-tour="checkout-payment">
+              <PaymentSection {...paymentProps} />
+            </div>
           </div>
         </div>
       </div>
 
       {/* Mobile: summary + payment below sections */}
       <div className="lg:hidden space-y-4">
-        <SummarySection {...summaryProps} />
-        <PaymentSection {...paymentProps} />
+        <div data-tour="checkout-summary">
+          <SummarySection {...summaryProps} />
+        </div>
+        <div data-tour="checkout-payment">
+          <PaymentSection {...paymentProps} />
+        </div>
       </div>
 
       <ConfirmDialog

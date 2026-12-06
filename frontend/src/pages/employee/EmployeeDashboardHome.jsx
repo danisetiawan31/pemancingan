@@ -158,7 +158,10 @@ export default function EmployeeDashboardHome({
       )}
 
       {/* Row 1: Stat Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div
+        data-tour="dash-stats"
+        className="grid grid-cols-1 md:grid-cols-3 gap-4"
+      >
         {/* Card 1: Kedatangan Aktif */}
         <div className="rounded-xl border border-border bg-card p-5 flex flex-col gap-2">
           {loading ? (
@@ -250,7 +253,10 @@ export default function EmployeeDashboardHome({
       )}
 
       {/* Row 2: List kedatangan & order */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div
+        data-tour="dash-lists"
+        className="grid grid-cols-1 lg:grid-cols-2 gap-4"
+      >
         {/* Left: Kedatangan Aktif */}
         <div className="rounded-xl border border-border bg-card flex flex-col">
           <div className="p-5 flex flex-col flex-1">

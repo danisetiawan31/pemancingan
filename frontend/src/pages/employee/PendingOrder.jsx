@@ -180,7 +180,10 @@ const PendingOrder = ({ isActive }) => {
       </div>
 
       {/* ===== FILTER ===== */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div
+        data-tour="pending-filter"
+        className="flex flex-wrap items-center justify-between gap-4"
+      >
         <TabsNav
           items={tabItems}
           value={filterStatus}
@@ -197,6 +200,7 @@ const PendingOrder = ({ isActive }) => {
       </div>
 
       {/* ===== CONTENT ===== */}
+      <div data-tour="pending-list">
       {loading ? (
         <p className="text-sm text-muted-foreground">Memuat pesanan...</p>
       ) : Object.keys(grouped).length === 0 ? (
@@ -282,6 +286,7 @@ const PendingOrder = ({ isActive }) => {
           ))}
         </div>
       )}
+      </div>
 
       {/* ===== CANCEL MODAL ===== */}
       <ConfirmDialog

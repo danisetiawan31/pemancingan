@@ -20,6 +20,8 @@ import { useNotification } from "@/hooks/useNotification";
 import { useOperationalStatus } from "@/hooks/useOperationalStatus";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import ProfilePage from "@/pages/profile/ProfilePage";
+import TourHelp from "@/tour/TourHelp";
+import { EMPLOYEE_TOUR_CONFIG } from "@/tour/employeeTour";
 import {
   QrCode,
   CalendarCheck,
@@ -106,6 +108,14 @@ const EmployeeDashboard = () => {
       user={{ name: currentUser?.name, role: "Employee" }}
       unreadCount={unreadCount}
       onLogout={handleLogout}
+      help={
+        <TourHelp
+          config={EMPLOYEE_TOUR_CONFIG}
+          userId={currentUser?.id}
+          activePage={activeMenu}
+          navigate={handleMenuChange}
+        />
+      }
     >
       {[
         "dashboard",
