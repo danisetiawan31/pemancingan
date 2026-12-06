@@ -30,6 +30,9 @@ export const formatCurrency = (value) => {
   return `Rp ${Number(value).toLocaleString("id-ID")}`;
 };
 
+/** Jam "HH:MM" dalam penulisan Indonesia, mis. "19.00". */
+export const formatClock = (time) => (time ? time.replace(":", ".") : "");
+
 export const formatDateTime = (dateStr) => {
   if (!dateStr) return "";
   return new Date(dateStr).toLocaleString("id-ID", {

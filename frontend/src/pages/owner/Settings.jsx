@@ -9,7 +9,7 @@ import { Button } from "@/components/common/Button";
 import { Input } from "@/components/common/FormInput";
 import { Label } from "@/components/common/FormLabel";
 import { ImageOff } from "lucide-react";
-import { formatCurrency } from "@/utils/utils";
+import { formatClock, formatCurrency } from "@/utils/utils";
 
 const Settings = () => {
   // ==================== QRIS STATE ====================
@@ -27,6 +27,12 @@ const Settings = () => {
   const [depositLoading, setDepositLoading] = useState(false);
   const [depositSaving, setDepositSaving] = useState(false);
   const [depositConfirmOpen, setDepositConfirmOpen] = useState(false);
+
+  // ==================== JAM TUTUP STATE ====================
+  const [closingTime, setClosingTime] = useState("");
+  const [closingLoading, setClosingLoading] = useState(false);
+  const [closingSaving, setClosingSaving] = useState(false);
+  const [closingConfirmOpen, setClosingConfirmOpen] = useState(false);
 
   const toast = useToast();
 
@@ -60,10 +66,23 @@ const Settings = () => {
     }
   }, [toast]);
 
+  const fetchOperationalConfig = useCallback(async () => {
+    setClosingLoading(true);
+    try {
+      const res = await ownerService.getOperationalConfig();
+      if (res.success) setClosingTime(res.data.closing_time);
+    } catch {
+      toast.error("Gagal memuat jam tutup");
+    } finally {
+      setClosingLoading(false);
+    }
+  }, [toast]);
+
   useEffect(() => {
     fetchQrisConfig();
     fetchGuestConfig();
-  }, [fetchQrisConfig, fetchGuestConfig]);
+    fetchOperationalConfig();
+  }, [fetchQrisConfig, fetchGuestConfig, fetchOperationalConfig]);
 
   // Revoke blob URL on unmount
   useEffect(() => {
@@ -138,6 +157,22 @@ const Settings = () => {
     } finally {
       setDepositSaving(false);
       setDepositConfirmOpen(false);
+    }
+  };
+
+  // ==================== JAM TUTUP HANDLERS ====================
+
+  const handleSaveClosingTime = async () => {
+    setClosingSaving(true);
+    try {
+      await ownerService.updateOperationalConfig({ closing_time: closingTime });
+      toast.success("Jam tutup berhasil disimpan");
+      fetchOperationalConfig();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Gagal menyimpan jam tutup");
+    } finally {
+      setClosingSaving(false);
+      setClosingConfirmOpen(false);
     }
   };
 
@@ -268,6 +303,52 @@ const Settings = () => {
               confirmLabel="Ya, Simpan"
               cancelLabel="Batal"
               loading={depositSaving}
+            />
+          </>
+        )}
+      </div>
+
+      {/* ===== SECTION 3: Jam Operasional ===== */}
+      <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-4">
+        <h2 className="text-sm font-semibold text-foreground">
+          Jam Operasional
+        </h2>
+
+        {closingLoading ? (
+          <p className="text-sm text-muted-foreground">Memuat konfigurasi...</p>
+        ) : (
+          <>
+            <div className="grid gap-1.5 max-w-xs">
+              <Label htmlFor="closing_time">Jam Tutup</Label>
+              <Input
+                id="closing_time"
+                type="time"
+                value={closingTime}
+                onChange={(e) => setClosingTime(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Mulai jam ini pegawai tidak bisa menerima registrasi baru.
+                Pesanan dan pembayaran tetap bisa.
+              </p>
+            </div>
+
+            <Button
+              onClick={() => setClosingConfirmOpen(true)}
+              loading={closingSaving}
+              disabled={closingSaving || !closingTime}
+            >
+              Simpan Jam Tutup
+            </Button>
+
+            <ConfirmDialog
+              open={closingConfirmOpen}
+              onClose={() => setClosingConfirmOpen(false)}
+              onConfirm={handleSaveClosingTime}
+              title="Konfirmasi Jam Tutup"
+              description={`Jam tutup akan diubah menjadi ${formatClock(closingTime)}. Mulai jam itu sampai tengah malam, registrasi kedatangan ditolak. Lanjutkan?`}
+              confirmLabel="Ya, Simpan"
+              cancelLabel="Batal"
+              loading={closingSaving}
             />
           </>
         )}

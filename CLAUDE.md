@@ -48,7 +48,8 @@ Butuh MySQL dan Redis; alternatifnya Laravel Sail (`backend/compose.yaml`). Fron
 - Setiap pengunjung di-check-out oleh pegawai: lewat Pembayaran, atau "Manual Check-out" bila tanpa transaksi (ditolak selama ada pesanan yang belum dibatalkan; deposit tamu dikembalikan penuh).
 - Deposit tamu yang melebihi tagihan dikembalikan sisanya. Sisa voucher yang melebihi tagihan hangus.
 - Semua pesanan yang tidak dibatalkan ditagih, termasuk yang belum "Selesai".
-- Kedatangan lama yang belum check-out (`is_overdue`) tampil terpisah di daftar "Belum Diselesaikan", tidak dihitung sebagai kedatangan aktif. Bisa dibayar atau ditutup tanpa transaksi (catatan wajib), tetapi tidak bisa ditambah pesanan. Waktu pulangnya dicatat pada jam tutup hari kunjungan (`backend/config/operational.php`).
+- Kedatangan lama yang belum check-out (`is_overdue`) tampil terpisah di daftar "Belum Diselesaikan", tidak dihitung sebagai kedatangan aktif. Bisa dibayar atau ditutup tanpa transaksi (catatan wajib), tetapi tidak bisa ditambah pesanan. Waktu pulangnya dicatat pada jam tutup hari kunjungan, memakai jam tutup yang berlaku saat diselesaikan.
+- Jam tutup diatur owner di Pengaturan (tabel `operational_configs`, bawaan 19.00). Mulai jam itu sampai tengah malam registrasi member dan tamu ditolak; pesanan, pembayaran, dan check-out tetap bisa. Tidak ada jam buka.
 - Member tidak bisa registrasi selama ada kunjungan lama yang belum diselesaikan; tidak ada penutupan otomatis.
 - Harga denda tetap: `backend/config/penalties.php`, samakan dengan `PenaltySection.jsx`.
 - Checkout, check-out manual, dan perubahan pesanan mengunci baris `arrivals` lebih dulu; ikuti urutan ini.
@@ -57,4 +58,4 @@ Butuh MySQL dan Redis; alternatifnya Laravel Sail (`backend/compose.yaml`). Fron
 
 Member daftar → disetujui owner → check-in (cari nama / scan QR / tamu dengan deposit) → pesanan (pending → processing → done) → pembayaran + timbang ikan → nota (cetak / WhatsApp) → poin dan tier.
 
-Seeder production hanya mengisi owner, tier, konfigurasi tamu & voucher, jenis dan stok ikan, serta alat rental. Menu, pegawai, dan QRIS diisi owner lewat aplikasi. Data dummy hanya muncul saat `APP_ENV=local`.
+Seeder production hanya mengisi owner, tier, konfigurasi tamu & voucher, jam tutup, jenis dan stok ikan, serta alat rental. Menu, pegawai, dan QRIS diisi owner lewat aplikasi. Data dummy hanya muncul saat `APP_ENV=local`.

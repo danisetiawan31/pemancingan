@@ -6,6 +6,7 @@ import FishStockStatus from "@/components/common/FishStockStatus";
 import { formatDateTime, todayJakarta } from "@/utils/utils";
 import { Button } from "@/components/common/Button";
 import { OverdueNote } from "@/components/common/OverdueNote";
+import { ClosingNotice } from "@/components/common/ClosingNotice";
 
 const LISTED_UNFINISHED = 5;
 
@@ -71,8 +72,10 @@ export default function EmployeeDashboardHome({
   onGoToCheckout,
   onNavigate,
   isActive,
+  operational,
 }) {
   const [arrivals, setArrivals] = useState([]);
+  const [arrivalsLoaded, setArrivalsLoaded] = useState(false);
   const [pendingOrders, setPendingOrders] = useState([]);
   const [fishStocks, setFishStocks] = useState([]);
   const [todayTxCount, setTodayTxCount] = useState(0);
@@ -94,7 +97,10 @@ export default function EmployeeDashboardHome({
         }),
       ]);
 
-      if (arrRes.success) setArrivals(arrRes.data?.arrivals ?? []);
+      if (arrRes.success) {
+        setArrivals(arrRes.data?.arrivals ?? []);
+        setArrivalsLoaded(true);
+      }
       if (pendingRes.success) setPendingOrders(pendingRes.data?.orders ?? []);
       if (fishRes.success) {
         setFishStocks(
@@ -137,6 +143,19 @@ export default function EmployeeDashboardHome({
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
       </div>
+
+      {arrivalsLoaded && (
+        <ClosingNotice
+          operational={operational}
+          todayCount={activeArrivals.length}
+          overdueCount={unfinishedArrivals.length}
+          action={
+            <Button size="sm" onClick={() => onNavigate("arrivals")}>
+              Buka Kedatangan Hari Ini
+            </Button>
+          }
+        />
+      )}
 
       {/* Row 1: Stat Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

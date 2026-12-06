@@ -2,6 +2,7 @@
 
 use App\Models\Arrival;
 use App\Models\GuestConfig;
+use App\Models\OperationalConfig;
 use App\Models\Transaction;
 use Illuminate\Support\Facades\DB;
 
@@ -231,8 +232,8 @@ it('mencatat waktu sebenarnya untuk kunjungan hari ini, termasuk setelah jam tut
     expect($arrival->refresh()->check_out_at->format('Y-m-d H:i:s'))->toBe('2026-03-10 20:30:00');
 })->with(['bayar', 'tanpa transaksi']);
 
-it('mengikuti jam tutup dari konfigurasi', function () {
-    config(['operational.closing_time' => '21:00']);
+it('mengikuti jam tutup yang diatur owner untuk waktu pulang kunjungan lama', function () {
+    OperationalConfig::current()->update(['closing_time' => '21:00']);
     $old = arriveMember(attributes: ['check_in_at' => '2026-03-09 08:00:00']);
 
     manualCheckOut($old, 'Pulang saat tutup')->assertOk();

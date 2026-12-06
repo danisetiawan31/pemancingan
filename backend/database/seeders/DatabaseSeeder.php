@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             OwnerSeeder::class,
             MemberTierSeeder::class,
             GuestConfigSeeder::class,
+            OperationalConfigSeeder::class,
             VoucherConfigSeeder::class,
             FishTypeSeeder::class,
             FishStockSeeder::class,

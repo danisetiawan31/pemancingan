@@ -32,6 +32,8 @@ use App\Http\Controllers\Api\Owner\ActivityController as OwnerActivityController
 use App\Http\Controllers\Api\Employee\RentalItemController as EmployeeRentalItemController;
 use App\Http\Controllers\Api\Employee\GuestConfigController as EmployeeGuestConfigController;
 use App\Http\Controllers\Api\Employee\QrisConfigController as EmployeeQrisConfigController;
+use App\Http\Controllers\Api\Owner\OperationalConfigController as OwnerOperationalConfigController;
+use App\Http\Controllers\Api\Employee\OperationalConfigController as EmployeeOperationalConfigController;
 
 // ========================================
 // PUBLIC ROUTES
@@ -153,6 +155,10 @@ Route::prefix('owner')->middleware(['auth:sanctum', 'role:owner'])->group(functi
     Route::get('/guest-config', [OwnerGuestConfigController::class, 'show']);
     Route::put('/guest-config', [OwnerGuestConfigController::class, 'update']);
 
+    // Operational Config (jam tutup)
+    Route::get('/operational-config', [OwnerOperationalConfigController::class, 'show']);
+    Route::put('/operational-config', [OwnerOperationalConfigController::class, 'update']);
+
     // QRIS Config
     Route::get('/qris-config', [OwnerQrisConfigController::class, 'show']);
     Route::put('/qris-config', [OwnerQrisConfigController::class, 'update']);
@@ -209,6 +215,9 @@ Route::prefix('employee')->middleware(['auth:sanctum', 'role:employee'])->group(
 
     // Guest Config
     Route::get('/guest-config', [EmployeeGuestConfigController::class, 'show']);
+
+    // Operational Config (jam tutup)
+    Route::get('/operational-config', [EmployeeOperationalConfigController::class, 'show']);
 
     // QRIS Config
     Route::get('/qris-config', [EmployeeQrisConfigController::class, 'show']);

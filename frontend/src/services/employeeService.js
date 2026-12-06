@@ -13,6 +13,11 @@ const employeeService = {
     return response.data;
   },
 
+  getOperationalConfig: async () => {
+    const response = await api.get("/employee/operational-config");
+    return response.data;
+  },
+
   getTodayArrivals: async (filters = {}) => {
     const response = await api.get("/employee/today-arrivals", {
       params: filters,

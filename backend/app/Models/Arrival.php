@@ -84,8 +84,7 @@ class Arrival extends Model
             return now();
         }
 
-        $closing = $this->check_in_at->copy()
-            ->setTimeFromTimeString(config('operational.closing_time'));
+        $closing = OperationalConfig::current()->closingTimeOn($this->check_in_at);
 
         // Datang setelah jam tutup tidak boleh menghasilkan durasi mundur.
         return $closing->max($this->check_in_at);

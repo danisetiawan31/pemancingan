@@ -239,6 +239,18 @@ const ownerService = {
     return res.data;
   },
 
+  // ==================== OPERATIONAL CONFIGURATION ====================
+
+  getOperationalConfig: async () => {
+    const res = await api.get("/owner/operational-config");
+    return res.data;
+  },
+
+  updateOperationalConfig: async (data) => {
+    const res = await api.put("/owner/operational-config", data);
+    return res.data;
+  },
+
   // ==================== QRIS CONFIGURATION ====================
 
   getQrisConfig: async () => {

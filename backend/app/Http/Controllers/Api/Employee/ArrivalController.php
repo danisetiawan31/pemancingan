@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Arrival;
 use App\Models\GuestConfig;
 use App\Models\Member;
+use App\Models\OperationalConfig;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,16 @@ class ArrivalController extends Controller
             'guest_name' => 'required_if:type,guest|string|max:255',
             'notes'     => 'nullable|string|max:500',
         ]);
+
+        // Setelah jam tutup tidak ada pengunjung baru; pesanan dan pembayaran tetap jalan.
+        $operational = OperationalConfig::current();
+
+        if ($operational->isClosed()) {
+            return response()->json([
+                'success' => false,
+                'message' => "Registrasi sudah ditutup sejak pukul {$operational->closingTimeLabel()}.",
+            ], 422);
+        }
 
         try {
             DB::beginTransaction();

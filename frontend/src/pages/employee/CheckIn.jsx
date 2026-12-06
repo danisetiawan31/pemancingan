@@ -5,7 +5,11 @@ import { UserCircle, RefreshCw } from "lucide-react";
 import employeeService from "../../services/employeeService";
 import QRScanner from "../../components/employee/QRScanner";
 import FormDialog from "../../components/common/FormDialog";
-import { formatDateTime, formatCurrency } from "../../utils/utils";
+import {
+  formatDateTime,
+  formatCurrency,
+  formatClock,
+} from "../../utils/utils";
 import { useToast } from "@/hooks/useToast";
 import { TabsNav } from "@/components/common/TabsNav";
 import { SearchModal } from "@/components/common/SearchModal";
@@ -60,7 +64,8 @@ const TAB_ITEMS = [
   { value: "tamu", label: "Tamu" },
 ];
 
-const CheckIn = ({ onNavigateToAddOrder }) => {
+const CheckIn = ({ onNavigateToAddOrder, operational }) => {
+  const isClosed = Boolean(operational?.isClosed);
   // ===== SHARED STATE =====
   const [activeTab, setActiveTab] = useState("manual"); // 'manual' | 'scan' | 'tamu'
   const [notes, setNotes] = useState("");
@@ -299,6 +304,21 @@ const CheckIn = ({ onNavigateToAddOrder }) => {
         onValueChange={setActiveTab}
       />
 
+      {isClosed && (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 space-y-1"
+        >
+          <p className="text-sm font-semibold text-foreground">
+            Registrasi ditutup sejak pukul{" "}
+            {formatClock(operational.closingTime)}
+          </p>
+          <p className="text-sm text-foreground">
+            Pengunjung yang masih di kolam tetap bisa memesan dan membayar.
+          </p>
+        </div>
+      )}
+
       {/* ===== MANUAL TAB ===== */}
       {activeTab === "manual" && (
         <div className="space-y-4">
@@ -395,6 +415,7 @@ const CheckIn = ({ onNavigateToAddOrder }) => {
               />
               <Button
                 loading={submitLoading}
+                disabled={isClosed}
                 fullWidth
                 onClick={() => handleCheckIn(selectedMember.id)}
               >
@@ -476,6 +497,7 @@ const CheckIn = ({ onNavigateToAddOrder }) => {
                   <div className="flex gap-2">
                     <Button
                       loading={submitLoading}
+                      disabled={isClosed}
                       onClick={() => handleCheckIn(scanResult.id)}
                     >
                       Konfirmasi Registrasi
@@ -550,7 +572,7 @@ const CheckIn = ({ onNavigateToAddOrder }) => {
           <Button
             fullWidth
             loading={guestLoading}
-            disabled={!guestName.trim() || guestLoading}
+            disabled={isClosed || !guestName.trim() || guestLoading}
             onClick={handleGuestCheckIn}
           >
             Registrasi Tamu

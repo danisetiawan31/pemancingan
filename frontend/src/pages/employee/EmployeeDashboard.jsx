@@ -17,6 +17,7 @@ import {
   setUser,
 } from "@/utils/tokenManager";
 import { useNotification } from "@/hooks/useNotification";
+import { useOperationalStatus } from "@/hooks/useOperationalStatus";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import ProfilePage from "@/pages/profile/ProfilePage";
 import {
@@ -41,6 +42,7 @@ const EmployeeDashboard = () => {
   const [preselectAddOrderArrivalId, setPreselectAddOrderArrivalId] =
     useState(null);
   const { unreadCount } = useNotification();
+  const operational = useOperationalStatus(activeMenu);
   const [, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -125,6 +127,7 @@ const EmployeeDashboard = () => {
                 onGoToCheckout={handleGoToCheckout}
                 onNavigate={handleMenuChange}
                 isActive={activeMenu === menu}
+                operational={operational}
               />
             )}
             {menu === "pendingorder" && (
@@ -139,6 +142,7 @@ const EmployeeDashboard = () => {
             )}
             {menu === "checkin" && (
               <CheckIn
+                operational={operational}
                 onNavigateToAddOrder={(arrivalId) => {
                   setPreselectAddOrderArrivalId(arrivalId);
                   handleMenuChange("addorder");
@@ -147,6 +151,7 @@ const EmployeeDashboard = () => {
             )}
             {menu === "arrivals" && (
               <TodayArrivals
+                operational={operational}
                 onGoToCheckout={handleGoToCheckout}
                 isActive={activeMenu === menu}
               />

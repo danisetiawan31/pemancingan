@@ -12,6 +12,7 @@ import { Input } from "@/components/common/FormInput";
 import { FormSelect } from "@/components/common/FormSelect";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { TabsNav } from "@/components/common/TabsNav";
+import { ClosingNotice } from "@/components/common/ClosingNotice";
 
 const TYPE_FILTERS = [
   { value: "all", label: "Semua" },
@@ -19,8 +20,9 @@ const TYPE_FILTERS = [
   { value: "guest", label: "Tamu" },
 ];
 
-const TodayArrivals = ({ onGoToCheckout, isActive }) => {
+const TodayArrivals = ({ onGoToCheckout, isActive, operational }) => {
   const [arrivals, setArrivals] = useState([]);
+  const [arrivalsLoaded, setArrivalsLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
 
@@ -41,7 +43,10 @@ const TodayArrivals = ({ onGoToCheckout, isActive }) => {
     if (!silent) setLoading(true);
     try {
       const res = await employeeService.getTodayArrivals();
-      if (res.success) setArrivals(res.data.arrivals);
+      if (res.success) {
+        setArrivals(res.data.arrivals);
+        setArrivalsLoaded(true);
+      }
     } catch {
       toast.error("Gagal memuat data kedatangan");
     } finally {
@@ -198,6 +203,20 @@ const TodayArrivals = ({ onGoToCheckout, isActive }) => {
       render: (row) => row.duration ?? "-",
     },
     {
+      key: "bill",
+      header: "Tagihan",
+      render: (row) => {
+        if (row.status !== "active") return "-";
+        return row.unpaid_total > 0 ? (
+          <span className="font-medium text-foreground">
+            {formatCurrency(row.unpaid_total)}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">Tanpa pesanan</span>
+        );
+      },
+    },
+    {
       key: "status",
       header: "Status",
       render: (row) => <StatusBadge status={row.status} />,
@@ -237,6 +256,17 @@ const TodayArrivals = ({ onGoToCheckout, isActive }) => {
 
   return (
     <div className="space-y-6">
+      {arrivalsLoaded && (
+        <ClosingNotice
+          operational={operational}
+          todayCount={
+            arrivals.filter((a) => a.status === "active" && !a.is_overdue)
+              .length
+          }
+          overdueCount={arrivals.filter((a) => a.is_overdue).length}
+        />
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
@@ -316,9 +346,13 @@ const TodayArrivals = ({ onGoToCheckout, isActive }) => {
         minColumnWidth={120}
         loading={loading}
         emptyMessage="Tidak ada data kedatangan"
-        getRowActions={(row) =>
-          row.status === "active" ? [manualCheckoutAction] : []
-        }
+        getRowActions={(row) => {
+          if (row.status !== "active") return [];
+          // Tanpa pesanan pun bisa ada ikan yang harus ditimbang dan dibayar.
+          return row.unpaid_total > 0
+            ? [paymentAction]
+            : [paymentAction, manualCheckoutAction];
+        }}
       />
 
       {/* Checkout Confirm Dialog */}
