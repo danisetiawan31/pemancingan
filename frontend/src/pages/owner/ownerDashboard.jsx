@@ -12,6 +12,7 @@ import RentalManagement from "./RentalManagement";
 import EventManagement from "./event-management/EventManagement";
 import VoucherManagement from "./VoucherManagement";
 import FinancialReport from "./FinancialReport";
+import Debts from "./Debts";
 import ActivityLog from "./ActivityLog";
 import Settings from "./Settings";
 import { removeToken, getUser, setUser } from "@/utils/tokenManager";
@@ -31,6 +32,7 @@ import {
   Package,
   SlidersHorizontal,
   ActivitySquare,
+  ReceiptText,
 } from "lucide-react";
 
 const OwnerDashboard = () => {
@@ -76,6 +78,7 @@ const OwnerDashboard = () => {
       label: "Operasional & Laporan",
       items: [
         { key: "financial-report", label: "Laporan Keuangan", icon: BarChart3 },
+        { key: "debts", label: "Tunggakan", icon: ReceiptText },
         { key: "activity-log", label: "Log Aktivitas", icon: ActivitySquare },
         { key: "vouchers", label: "Voucher", icon: Ticket },
         { key: "leaderboard", label: "Leaderboard", icon: Trophy },
@@ -108,6 +111,7 @@ const OwnerDashboard = () => {
       {activeMenu === "events" && <EventManagement />}
       {activeMenu === "vouchers" && <VoucherManagement />}
       {activeMenu === "financial-report" && <FinancialReport />}
+      {activeMenu === "debts" && <Debts />}
       {activeMenu === "activity-log" && <ActivityLog />}
       {activeMenu === "settings" && <Settings />}
       {activeMenu === "profile" && (

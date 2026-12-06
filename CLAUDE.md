@@ -51,6 +51,10 @@ Butuh MySQL dan Redis; alternatifnya Laravel Sail (`backend/compose.yaml`). Fron
 - Kedatangan lama yang belum check-out (`is_overdue`) tampil terpisah di daftar "Belum Diselesaikan", tidak dihitung sebagai kedatangan aktif. Bisa dibayar atau ditutup tanpa transaksi (catatan wajib), tetapi tidak bisa ditambah pesanan. Waktu pulangnya dicatat pada jam tutup hari kunjungan, memakai jam tutup yang berlaku saat diselesaikan.
 - Jam tutup diatur owner di Pengaturan (tabel `operational_configs`, bawaan 19.00). Mulai jam itu sampai tengah malam registrasi member dan tamu ditolak; pesanan, pembayaran, dan check-out tetap bisa. Tidak ada jam buka.
 - Member tidak bisa registrasi selama ada kunjungan lama yang belum diselesaikan; tidak ada penutupan otomatis.
+- Tunggakan = kunjungan hari sebelumnya yang masih aktif dan punya tagihan (`Arrival::owing()`). Pegawai tetap menerima pembayarannya; pesanannya hanya bisa dibatalkan owner (menu "Tunggakan"), dan yang sudah dibatalkan tidak bisa diaktifkan lagi. Pesanan pada kedatangan yang sudah ditutup tidak bisa diubah.
+- "Hapus Tunggakan" hanya oleh owner (alasan wajib): kunjungan ditutup tanpa transaksi (`written_off_at`, `written_off_by`, `write_off_reason`), pesanannya tetap `unpaid`, dan tidak bisa dibayar lagi lewat aplikasi. Deposit tamu ditandai ditahan, hanya tampil di halaman Tunggakan (tidak di Laporan Keuangan). Tagihan tamu yang tertutup deposit tidak bisa dihapus; pegawai memprosesnya lewat Pembayaran.
+- Member melihat tunggakan yang masih bisa dibayar di dashboard. Registrasi member yang tunggakannya pernah dihapus diberi peringatan, tidak ditolak.
+- Pendapatan bersih = tagihan setelah diskon (tidak negatif), termasuk bagian yang dibayar dari deposit tamu. Rincian metode pembayaran hanya menghitung uang yang dibayar.
 - Harga denda tetap: `backend/config/penalties.php`, samakan dengan `PenaltySection.jsx`.
 - Checkout, check-out manual, dan perubahan pesanan mengunci baris `arrivals` lebih dulu; ikuti urutan ini.
 

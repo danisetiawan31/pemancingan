@@ -33,6 +33,7 @@ class PendingOrderController extends Controller
                 'arrival_id'          => $o->arrival_id,
                 'customer_name'       => $o->arrival?->display_name ?? '-',
                 'is_guest'            => is_null($o->arrival?->member_id),
+                'is_overdue'          => (bool) $o->arrival?->isOverdue(),
                 'item_type'           => $o->item_type,
                 'item_name_snapshot'  => $o->item_name_snapshot,
                 'quantity'            => $o->quantity,
@@ -66,8 +67,8 @@ class PendingOrderController extends Controller
         return DB::transaction(function () use ($request, $id) {
         // Urutan kunci sama dengan checkout: kedatangan dulu, baru pesanan.
         $arrivalId = PendingOrder::whereKey($id)->value('arrival_id');
-        Arrival::whereKey($arrivalId)->lockForUpdate()->first();
-        $order = PendingOrder::lockForUpdate()->find($id);
+        $arrival   = Arrival::whereKey($arrivalId)->lockForUpdate()->first();
+        $order     = PendingOrder::lockForUpdate()->find($id);
 
         if (!$order) {
             return response()->json(['success' => false, 'message' => 'Order tidak ditemukan'], 404);
@@ -77,6 +78,23 @@ class PendingOrderController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Order yang sudah dibayar tidak dapat diubah statusnya',
+            ], 422);
+        }
+
+        if (!$arrival->isActive()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kedatangan sudah ditutup, pesanan tidak bisa diubah.',
+            ], 422);
+        }
+
+        // Mencegah tunggakan dihilangkan atau ditambah lagi oleh pegawai.
+        if ($arrival->isOverdue() && ($request->status === 'cancelled' || $order->production_status === 'cancelled')) {
+            return response()->json([
+                'success' => false,
+                'message' => $request->status === 'cancelled'
+                    ? 'Pesanan kunjungan hari sebelumnya hanya bisa dibatalkan oleh owner.'
+                    : 'Pesanan lama yang sudah dibatalkan tidak bisa diaktifkan lagi.',
             ], 422);
         }
 
@@ -242,6 +260,7 @@ class PendingOrderController extends Controller
             'data'    => [
                 'arrival_id'     => $arrivalId,
                 'arrival_status' => $arrival->status,
+                'is_overdue'     => $arrival->isOverdue(),
                 'orders'         => $orders,
                 'total'          => $orders->sum('subtotal'),
             ],

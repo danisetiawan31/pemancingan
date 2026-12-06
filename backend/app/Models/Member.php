@@ -124,4 +124,24 @@ class Member extends Model
             })
             ->first();
     }
+
+    /** Ringkasan tunggakan yang pernah dihapus owner, untuk peringatan saat registrasi. */
+    public function writeOffHistory(): ?array
+    {
+        $visits = Arrival::writtenOff()
+            ->where('member_id', $this->id)
+            ->withSum('billableOrders as unpaid_total', 'subtotal')
+            ->orderByDesc('check_in_at')
+            ->get();
+
+        if ($visits->isEmpty()) {
+            return null;
+        }
+
+        return [
+            'count' => $visits->count(),
+            'total' => (float) $visits->sum('unpaid_total'),
+            'last_visit_date' => $visits->first()->check_in_at->toDateString(),
+        ];
+    }
 }

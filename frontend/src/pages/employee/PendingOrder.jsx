@@ -58,6 +58,7 @@ const PendingOrder = ({ isActive }) => {
         arrival_id: order.arrival_id,
         customer_name: order.customer_name,
         is_guest: order.is_guest,
+        is_overdue: order.is_overdue,
         items: [],
       };
     }
@@ -218,6 +219,11 @@ const PendingOrder = ({ isActive }) => {
                   {group.items.length} item
                 </span>
               </div>
+              {group.is_overdue && (
+                <p className="text-xs font-medium text-amber-600">
+                  Pesanan hari sebelumnya. Pembatalan hanya bisa dilakukan owner.
+                </p>
+              )}
               <DataTable
                 columns={orderItemColumns}
                 data={group.items}
@@ -266,7 +272,10 @@ const PendingOrder = ({ isActive }) => {
                     }
                   }
 
-                  return actions;
+                  // Pesanan lama hanya bisa dibatalkan owner.
+                  return row.is_overdue
+                    ? actions.filter((a) => a.variant !== "danger")
+                    : actions;
                 }}
               />
             </div>

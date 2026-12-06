@@ -298,6 +298,27 @@ const ownerService = {
     return response.data;
   },
 
+  // ==================== TUNGGAKAN ====================
+
+  getDebts: async () => {
+    const response = await api.get("/owner/debts");
+    return response.data;
+  },
+
+  writeOffDebt: async (arrivalId, reason) => {
+    const response = await api.post(`/owner/debts/${arrivalId}/write-off`, {
+      reason,
+    });
+    return response.data;
+  },
+
+  cancelDebtOrder: async (orderId, reason) => {
+    const response = await api.post(`/owner/debts/orders/${orderId}/cancel`, {
+      reason,
+    });
+    return response.data;
+  },
+
   // ==================== ACTIVITY LOG ====================
 
   getActivityTransactions: async (params = {}) => {

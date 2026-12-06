@@ -17,6 +17,9 @@ class Arrival extends Model
         'status',
         'checked_in_by',
         'notes',
+        'written_off_at',
+        'written_off_by',
+        'write_off_reason',
     ];
 
     protected $appends = ['is_guest', 'display_name'];
@@ -24,6 +27,7 @@ class Arrival extends Model
     protected $casts = [
         'check_in_at' => 'datetime',
         'check_out_at' => 'datetime',
+        'written_off_at' => 'datetime',
     ];
 
     // ===== RELATIONSHIPS =====
@@ -46,6 +50,27 @@ class Arrival extends Model
     public function pendingOrders()
     {
         return $this->hasMany(PendingOrder::class);
+    }
+
+    public function writtenOffBy()
+    {
+        return $this->belongsTo(User::class, 'written_off_by');
+    }
+
+    // ===== SCOPES =====
+
+    /** Tunggakan: kunjungan hari sebelumnya yang masih aktif dan punya tagihan. */
+    public function scopeOwing($query)
+    {
+        return $query->where('status', 'active')
+            ->where('check_in_at', '<', today())
+            ->whereHas('billableOrders');
+    }
+
+    /** Tunggakan yang sudah dihapus owner. */
+    public function scopeWrittenOff($query)
+    {
+        return $query->whereNotNull('written_off_at');
     }
 
     // ===== METHODS =====
@@ -97,6 +122,55 @@ class Arrival extends Model
             'check_out_at' => $this->checkOutTime(),
             'notes' => $notes ?? $this->notes,
         ]);
+    }
+
+    /** Total pesanan yang belum dibayar. */
+    public function billTotal(): float
+    {
+        return (float) $this->billableOrders->sum('subtotal');
+    }
+
+    /** Bagian tagihan yang tertutup deposit tamu. */
+    public function depositHeld(): float
+    {
+        return min((float) $this->deposit_amount, $this->billTotal());
+    }
+
+    /** Sisa tagihan di luar deposit. */
+    public function remainingDebt(): float
+    {
+        return $this->billTotal() - $this->depositHeld();
+    }
+
+    /** Menutup kunjungan tanpa pembayaran. Tidak membuat transaksi. */
+    public function writeOff(User $owner, string $reason): bool
+    {
+        return $this->update([
+            'status' => 'completed',
+            'check_out_at' => $this->checkOutTime(),
+            'written_off_at' => now(),
+            'written_off_by' => $owner->id,
+            'write_off_reason' => $reason,
+        ]);
+    }
+
+    /** Rincian tagihan untuk daftar tunggakan owner dan dashboard member. */
+    public function debtDetails(): array
+    {
+        return [
+            'arrival_id' => $this->id,
+            'check_in_at' => $this->check_in_at,
+            'total' => $this->billTotal(),
+            'orders' => $this->billableOrders->map(fn (PendingOrder $order) => [
+                'id' => $order->id,
+                'item_type' => $order->item_type,
+                'name' => $order->item_name_snapshot,
+                'quantity' => $order->quantity,
+                'unit_price' => (float) $order->unit_price_snapshot,
+                'subtotal' => (float) $order->subtotal,
+                'production_status' => $order->production_status,
+            ])->values()->all(),
+        ];
     }
 
     // ===== ACCESSORS =====

@@ -58,14 +58,16 @@ function PendingOrderList({ orders, onCancel }) {
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={order.item_type} />
             <StatusBadge status={order.production_status} />
-            <Button
-              variant="ghost"
-              size="sm"
-              className="ml-auto text-red-500 hover:text-red-600"
-              onClick={() => onCancel(order)}
-            >
-              Batalkan
-            </Button>
+            {onCancel && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ml-auto text-red-500 hover:text-red-600"
+                onClick={() => onCancel(order)}
+              >
+                Batalkan
+              </Button>
+            )}
           </div>
         </li>
       ))}
@@ -86,6 +88,9 @@ export function PendingOrderSection({
     setOrderToCancel(order);
     setConfirmOpen(true);
   };
+
+  // Pesanan kunjungan hari sebelumnya hanya bisa dibatalkan owner.
+  const canCancel = !selectedArrival?.is_overdue;
 
   return (
     <section className="space-y-3">
@@ -111,15 +116,27 @@ export function PendingOrderSection({
         <p className="text-sm text-muted-foreground">Tidak ada pesanan</p>
       ) : (
         <>
-          <PendingOrderList orders={pendingOrders} onCancel={askCancel} />
+          {!canCancel && (
+            <p className="text-xs font-medium text-amber-600">
+              Pesanan hari sebelumnya. Pembatalan hanya bisa dilakukan owner.
+            </p>
+          )}
+          <PendingOrderList
+            orders={pendingOrders}
+            onCancel={canCancel ? askCancel : null}
+          />
           <DataTable
             className="hidden sm:block"
             columns={pendingOrderColumns}
             data={pendingOrders}
             minColumnWidth={100}
-            getRowActions={() => [
-              { label: "Batalkan", variant: "danger", onClick: askCancel },
-            ]}
+            getRowActions={
+              canCancel
+                ? () => [
+                    { label: "Batalkan", variant: "danger", onClick: askCancel },
+                  ]
+                : undefined
+            }
           />
         </>
       )}

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Member;
 
 use App\Http\Controllers\Controller;
+use App\Models\Arrival;
 use App\Models\Member;
 use App\Models\Transaction;
 use App\Models\Voucher;
@@ -71,6 +72,37 @@ class MemberController extends Controller
                 'last_page'    => $paginator->lastPage(),
                 'total'        => $paginator->total(),
                 'per_page'     => $paginator->perPage(),
+            ],
+        ]);
+    }
+
+    /**
+     * GET /api/member/debts
+     * Tagihan dari hari sebelumnya yang masih bisa dibayar di kasir.
+     */
+    public function getDebts(): JsonResponse
+    {
+        $member = Auth::user()->member;
+
+        if (!$member) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Member profile tidak ditemukan.',
+            ], 404);
+        }
+
+        $visits = Arrival::owing()
+            ->where('member_id', $member->id)
+            ->with('billableOrders')
+            ->orderBy('check_in_at')
+            ->get()
+            ->map(fn (Arrival $arrival) => $arrival->debtDetails());
+
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'total'  => $visits->sum('total'),
+                'visits' => $visits,
             ],
         ]);
     }

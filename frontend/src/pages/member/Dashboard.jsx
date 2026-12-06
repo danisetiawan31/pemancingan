@@ -27,6 +27,7 @@ const Dashboard = () => {
   const { unreadCount } = useNotification();
   const [vouchers, setVouchers] = useState([]);
   const [vouchersLoading, setVouchersLoading] = useState(true);
+  const [debts, setDebts] = useState(null);
   const toast = useToast();
   const navigate = useNavigate();
   const [, setSearchParams] = useSearchParams();
@@ -38,6 +39,7 @@ const Dashboard = () => {
   useEffect(() => {
     fetchProfile();
     fetchVouchers();
+    fetchDebts();
   }, []);
 
   const fetchProfile = async () => {
@@ -70,6 +72,15 @@ const Dashboard = () => {
       // silent fail
     } finally {
       setVouchersLoading(false);
+    }
+  };
+
+  const fetchDebts = async () => {
+    try {
+      const res = await memberService.getDebts();
+      if (res.success) setDebts(res.data);
+    } catch {
+      toast.error("Gagal memuat tunggakan");
     }
   };
 
@@ -121,6 +132,7 @@ const Dashboard = () => {
               profile={profile}
               vouchers={vouchers}
               vouchersLoading={vouchersLoading}
+              debts={debts}
             />
           )}
 

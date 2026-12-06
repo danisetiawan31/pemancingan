@@ -32,6 +32,11 @@ const memberService = {
     return response.data;
   },
 
+  getDebts: async () => {
+    const response = await api.get("/member/debts");
+    return response.data;
+  },
+
   getVouchers: async () => {
     const response = await api.get("/member/vouchers");
     return response.data;

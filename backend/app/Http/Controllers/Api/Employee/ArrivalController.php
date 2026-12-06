@@ -311,6 +311,7 @@ class ArrivalController extends Controller
                     'phone' => $member->user->phone,
                     'tier' => $tier?->name ?? 'REGULAR',
                     'total_points' => $member->total_points,
+                    'write_off_history' => $member->writeOffHistory(),
                 ];
             });
 
@@ -436,6 +437,7 @@ class ArrivalController extends Controller
                 'tier'         => $tier?->name ?? 'REGULAR',
                 'total_points' => $member->total_points,
                 'phone'        => $member->user->phone,
+                'write_off_history' => $member->writeOffHistory(),
                 'active_arrival' => $activeArrival
                     ? [
                         'exists'      => true,

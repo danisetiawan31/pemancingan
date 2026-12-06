@@ -1,6 +1,7 @@
 // File: src/pages/member/MemberDashboardHome.jsx
 import { useState } from "react";
 import { Star, Weight, Trophy, Ticket, ImageOff } from "lucide-react";
+import { DebtNotice } from "./DebtNotice";
 import ImageLightbox from "@/components/common/ImageLightbox";
 import { formatNumber, formatCurrency } from "@/utils/utils";
 import { StatusBadge } from "@/components/common/StatusBadge";
@@ -9,6 +10,7 @@ export default function MemberDashboardHome({
   profile,
   vouchers,
   vouchersLoading,
+  debts,
 }) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const nextTier = profile?.next_tier;
@@ -30,6 +32,8 @@ export default function MemberDashboardHome({
 
   return (
     <div className="flex flex-col gap-6">
+      <DebtNotice debts={debts} />
+
       {/* Row 1: Card & Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Left: Membership Card */}

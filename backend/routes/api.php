@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\Owner\GuestConfigController as OwnerGuestConfigCont
 use App\Http\Controllers\Api\Owner\QrisConfigController as OwnerQrisConfigController;
 use App\Http\Controllers\Api\Owner\EmployeeController as OwnerEmployeeController;
 use App\Http\Controllers\Api\Owner\ActivityController as OwnerActivityController;
+use App\Http\Controllers\Api\Owner\DebtController as OwnerDebtController;
 use App\Http\Controllers\Api\Employee\RentalItemController as EmployeeRentalItemController;
 use App\Http\Controllers\Api\Employee\GuestConfigController as EmployeeGuestConfigController;
 use App\Http\Controllers\Api\Employee\QrisConfigController as EmployeeQrisConfigController;
@@ -77,6 +78,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/profile', [MemberController::class, 'getProfile']);
         Route::get('/transactions', [MemberController::class, 'getTransactionsHistory']);
         Route::get('/vouchers', [MemberController::class, 'getVouchers']);
+        Route::get('/debts', [MemberController::class, 'getDebts']);
         Route::post('/orders', [OrderController::class, 'store']);
         Route::get('/orders', [OrderController::class, 'getMyOrders']);
     });
@@ -170,6 +172,11 @@ Route::prefix('owner')->middleware(['auth:sanctum', 'role:owner'])->group(functi
     Route::put('/employees/{id}/password', [OwnerEmployeeController::class, 'updatePassword']);
     Route::patch('/employees/{id}/deactivate', [OwnerEmployeeController::class, 'deactivate']);
     Route::patch('/employees/{id}/reactivate', [OwnerEmployeeController::class, 'reactivate']);
+
+    // Tunggakan
+    Route::get('/debts', [OwnerDebtController::class, 'index']);
+    Route::post('/debts/{arrivalId}/write-off', [OwnerDebtController::class, 'writeOff']);
+    Route::post('/debts/orders/{orderId}/cancel', [OwnerDebtController::class, 'cancelOrder']);
 
     // Activity Log
     Route::get('/activity/transactions', [OwnerActivityController::class, 'transactions']);

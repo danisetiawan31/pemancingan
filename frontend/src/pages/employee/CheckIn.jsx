@@ -6,6 +6,7 @@ import employeeService from "../../services/employeeService";
 import QRScanner from "../../components/employee/QRScanner";
 import FormDialog from "../../components/common/FormDialog";
 import {
+  formatDate,
   formatDateTime,
   formatCurrency,
   formatClock,
@@ -38,6 +39,26 @@ const MemberCard = ({ member }) => (
     </p>
   </div>
 );
+
+/** Peringatan bila member pernah pulang tanpa membayar. Registrasi tetap bisa. */
+const WriteOffWarning = ({ history }) => {
+  if (!history) return null;
+
+  return (
+    <div
+      role="alert"
+      className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 space-y-1"
+    >
+      <p className="text-sm font-semibold text-foreground">
+        Pernah pulang tanpa membayar
+      </p>
+      <p className="text-sm text-foreground">
+        {history.count} kali, total {formatCurrency(history.total)}. Terakhir
+        pada kunjungan {formatDate(history.last_visit_date)}.
+      </p>
+    </div>
+  );
+};
 
 const NotesField = ({ value, onChange }) => (
   <div className="grid gap-1.5">
@@ -409,6 +430,7 @@ const CheckIn = ({ onNavigateToAddOrder, operational }) => {
           {/* Notes + submit — only when member selected */}
           {selectedMember && (
             <section className="space-y-4">
+              <WriteOffWarning history={selectedMember.write_off_history} />
               <NotesField
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
@@ -472,6 +494,7 @@ const CheckIn = ({ onNavigateToAddOrder, operational }) => {
                 Data Member
               </h3>
               <MemberCard member={scanResult} />
+              <WriteOffWarning history={scanResult.write_off_history} />
 
               {scanResult.active_arrival?.exists ? (
                 <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-4 space-y-2">
