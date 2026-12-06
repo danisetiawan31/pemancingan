@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 export function TabsNav({ items, value, onValueChange, className }) {
   return (
-    <div className={cn("w-full", className)}>
+    <div className={cn("isolate w-full", className)}>
       <Tabs
         value={value}
         onValueChange={onValueChange}
