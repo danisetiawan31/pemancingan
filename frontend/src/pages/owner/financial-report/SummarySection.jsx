@@ -54,6 +54,10 @@ const KPI_CARDS = [
     key: "net_revenue",
     label: "Pendapatan Bersih",
     format: formatCurrency,
+    note: (data) =>
+      data?.total_deposit_used > 0
+        ? `Termasuk deposit tamu ${formatCurrency(data.total_deposit_used)}`
+        : null,
     icon: CircleDollarSign,
     colorClass: "text-green-600",
     bgClass: "bg-green-500/10",
@@ -89,10 +93,11 @@ const SummarySection = ({ data, loading }) => {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {KPI_CARDS.map((card) => {
           const Icon = card.icon;
+          const note = card.note?.(data);
           return (
             <div
               key={card.key}
-              className="bg-card border border-border rounded-lg p-4 flex flex-col justify-between"
+              className="bg-card border border-border rounded-lg p-4 flex flex-col"
             >
               <div className="flex justify-between items-start mb-2">
                 <p className="text-xs text-muted-foreground font-medium">
@@ -107,6 +112,9 @@ const SummarySection = ({ data, loading }) => {
               <p className="text-xl font-bold text-foreground">
                 {card.format(data?.[card.key])}
               </p>
+              {note && (
+                <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+              )}
             </div>
           );
         })}

@@ -36,6 +36,14 @@ function actingAsEmployee(): User
     return $employee;
 }
 
+function actingAsOwner(): User
+{
+    $owner = User::factory()->owner()->create();
+    Sanctum::actingAs($owner);
+
+    return $owner;
+}
+
 function makeMember(int $points = 0, array $userAttributes = []): Member
 {
     $tierId = DB::table('member_tiers')

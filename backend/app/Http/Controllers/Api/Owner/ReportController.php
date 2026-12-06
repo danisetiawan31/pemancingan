@@ -21,6 +21,14 @@ class ReportController extends Controller
 {
     use CalculatesDiscountTier;
 
+    /**
+     * Pendapatan bersih per transaksi: tagihan setelah diskon, termasuk bagian yang
+     * dibayar dari deposit tamu. Voucher yang melebihi tagihan tidak membuatnya minus.
+     * Kolom final_amount hanya berisi uang yang dibayar saat checkout.
+     */
+    private const NET_REVENUE_SQL = 'CASE WHEN total_amount - discount_tier - discount_voucher > 0
+        THEN total_amount - discount_tier - discount_voucher ELSE 0 END';
+
     // ===== HELPER =====
     private function getDateRange(Request $request): array
     {
@@ -69,7 +77,8 @@ class ReportController extends Controller
                 COALESCE(SUM(total_amount),      0) as total_gross_revenue,
                 COALESCE(SUM(discount_tier),     0) as total_discount_tier,
                 COALESCE(SUM(discount_voucher),  0) as total_discount_voucher,
-                COALESCE(SUM(final_amount),      0) as net_revenue,
+                COALESCE(SUM(' . self::NET_REVENUE_SQL . '), 0) as net_revenue,
+                COALESCE(SUM(final_amount),      0) as total_paid,
                 COALESCE(SUM(tips),              0) as total_tips
             ')
             ->first();
@@ -89,6 +98,7 @@ class ReportController extends Controller
                 'total_discount_voucher' => (float) $transactionAgg->total_discount_voucher,
                 'total_discount'         => (float) ($transactionAgg->total_discount_tier + $transactionAgg->total_discount_voucher),
                 'net_revenue'            => (float) $transactionAgg->net_revenue,
+                'total_deposit_used'     => (float) ($transactionAgg->net_revenue - $transactionAgg->total_paid),
                 'total_tips'             => (float) $transactionAgg->total_tips,
                 'new_members'            => $newMembers,
             ],
@@ -240,7 +250,7 @@ class ReportController extends Controller
             ->select(
                 DB::raw('DATE(transaction_date) as date'),
                 DB::raw('COUNT(*) as total_transactions'),
-                DB::raw('COALESCE(SUM(final_amount), 0) as net_revenue')
+                DB::raw('COALESCE(SUM(' . self::NET_REVENUE_SQL . '), 0) as net_revenue')
             )
             ->groupBy(DB::raw('DATE(transaction_date)'))
             ->get()
