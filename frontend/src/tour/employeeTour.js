@@ -100,7 +100,8 @@ export const EMPLOYEE_STEPS = [
     id: "pending-list",
     page: "pendingorder",
     main: true,
-    targets: [t("pending-card"), t("pending-list")],
+    // Sorot satu baris saja: kartu utuh terlalu tinggi sehingga tertutup kotak penjelasan.
+    targets: [`${t("pending-card")} [data-row]`, t("pending-list")],
     side: "top",
     title: "Pesanan masuk",
     text: "Tekan ⋮ di ujung kanan baris, lalu pilih sesuai keadaannya:\n• Proses: mulai dibuat.\n• Selesai: sudah diantar.\n• Batalkan: wajib menulis alasan, misalnya bahan habis.\n\nPegawai bisa membatalkan pesanan hari ini. Pesanan hari sebelumnya hanya bisa dibatalkan owner.",

@@ -358,6 +358,7 @@ export function DataTable({
                   <motion.div key={row.id ?? rowIndex} variants={rowVariants}>
                     {/* Main row */}
                     <div
+                      data-row
                       className={`px-2 sm:px-3 py-2.5 sm:py-3.5 group relative transition-all duration-150 border-b border-border/20 bg-card hover:bg-muted/30 ${
                         expandable ? "cursor-pointer select-none" : ""
                       } ${rowClassName ? rowClassName(row) : ""}`}
@@ -408,7 +409,7 @@ export function DataTable({
                         (() => {
                           const rowActions = getRowActions(row);
                           return (
-                            <div className="sticky right-0 self-stretch flex items-center justify-center bg-card px-1">
+                            <div className="sticky right-0 self-stretch flex items-center justify-center bg-card group-hover:bg-[color-mix(in_oklab,var(--muted)_30%,var(--background))] px-1">
                               {rowActions.length > 0 && (
                                 <ActionDropdown
                                   actions={rowActions}
