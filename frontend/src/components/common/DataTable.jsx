@@ -302,7 +302,7 @@ export function DataTable({
                     {col.header}
                   </div>
                 ))}
-                {getRowActions && <div />}
+                {getRowActions && <div className="sticky right-0 bg-[color-mix(in_oklab,var(--muted)_60%,var(--background))]"/>}
               </div>
 
               <div className="px-6 py-12 text-center text-sm text-muted-foreground">
@@ -343,7 +343,7 @@ export function DataTable({
                   {col.header}
                 </div>
               ))}
-              {getRowActions && <div />}
+              {getRowActions && <div className="sticky right-0 bg-[color-mix(in_oklab,var(--muted)_60%,var(--background))]"/>}
             </div>
 
             {/* Data rows */}
@@ -408,7 +408,7 @@ export function DataTable({
                         (() => {
                           const rowActions = getRowActions(row);
                           return (
-                            <div className="flex items-center justify-center px-1">
+                            <div className="sticky right-0 self-stretch flex items-center justify-center bg-card px-1">
                               {rowActions.length > 0 && (
                                 <ActionDropdown
                                   actions={rowActions}

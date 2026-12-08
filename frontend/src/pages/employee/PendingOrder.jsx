@@ -209,9 +209,10 @@ const PendingOrder = ({ isActive }) => {
         </p>
       ) : (
         <div className="space-y-4">
-          {Object.values(grouped).map((group) => (
+          {Object.values(grouped).map((group, index) => (
             <div
               key={group.arrival_id}
+              data-tour={index === 0 ? "pending-card" : undefined}
               className="rounded-lg border border-border p-4 space-y-3"
             >
               <div className="flex items-center gap-2">

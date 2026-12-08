@@ -100,10 +100,10 @@ export const EMPLOYEE_STEPS = [
     id: "pending-list",
     page: "pendingorder",
     main: true,
-    targets: [t("pending-list")],
+    targets: [t("pending-card"), t("pending-list")],
     side: "top",
     title: "Pesanan masuk",
-    text: "Setiap baris punya tombol sesuai keadaannya:\n• Proses: mulai dibuat.\n• Selesai: sudah diantar.\n• Batalkan: wajib menulis alasan, misalnya bahan habis.\n\nPegawai bisa membatalkan pesanan hari ini. Pesanan hari sebelumnya hanya bisa dibatalkan owner.",
+    text: "Tekan ⋮ di ujung kanan baris, lalu pilih sesuai keadaannya:\n• Proses: mulai dibuat.\n• Selesai: sudah diantar.\n• Batalkan: wajib menulis alasan, misalnya bahan habis.\n\nPegawai bisa membatalkan pesanan hari ini. Pesanan hari sebelumnya hanya bisa dibatalkan owner.",
   },
   {
     id: "menu-list",
@@ -112,7 +112,7 @@ export const EMPLOYEE_STEPS = [
     targets: [t("menu-list")],
     side: "top",
     title: "Menu yang habis",
-    text: "Bila bahan habis, tekan Nonaktifkan pada menu itu supaya tidak bisa dipesan lagi. Tekan Aktifkan bila sudah ada lagi.",
+    text: "Bila bahan habis, tekan ⋮ di ujung kanan menu itu, lalu pilih Nonaktifkan supaya tidak bisa dipesan lagi. Pilih Aktifkan bila sudah ada lagi.",
   },
   {
     id: "checkout-member",
@@ -179,7 +179,7 @@ export const EMPLOYEE_STEPS = [
     targets: [t("arrivals-table")],
     side: "top",
     title: "Daftar kedatangan hari ini",
-    text: "Setiap pengunjung yang belum pulang punya tombol Buka Pembayaran. Bila ia tidak memesan apa pun, pakai Manual Check-out supaya kunjungannya ditutup.\n\nKunjungan hari sebelumnya yang belum dibayar tampil terpisah di bagian Belum Diselesaikan.",
+    text: "Untuk pengunjung yang belum pulang, tekan ⋮ di ujung kanan baris, lalu pilih Buka Pembayaran. Bila ia tidak memesan apa pun, pilih Manual Check-out supaya kunjungannya ditutup.\n\nKunjungan hari sebelumnya yang belum dibayar tampil terpisah di bagian Belum Diselesaikan.",
   },
   {
     id: "history-filter",

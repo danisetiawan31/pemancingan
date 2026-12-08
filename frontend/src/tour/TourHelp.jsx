@@ -127,7 +127,7 @@ export default function TourHelp({ config, userId, activePage, navigate }) {
         onConfirm={startMain}
         title={welcome.title}
         description={welcome.text}
-        confirmLabel="Mulai panduan"
+        confirmLabel="Mulai"
         cancelLabel="Nanti saja"
       />
 
