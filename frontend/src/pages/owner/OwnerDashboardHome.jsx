@@ -9,6 +9,7 @@ import CategoryBreakdown from "./dashboard/CategoryBreakdown";
 import PaymentBreakdown from "./dashboard/PaymentBreakdown";
 import FishStockStatus from "@/components/common/FishStockStatus";
 import MemberSummary from "./dashboard/MemberSummary";
+import NeedsAttention from "./dashboard/NeedsAttention";
 
 const PERIOD_OPTIONS = [
   { value: "daily",   label: "Hari Ini" },
@@ -35,6 +36,8 @@ export default function OwnerDashboardHome({ onNavigate }) {
   const [fishStocks, setFishStocks]       = useState([]);
   const [memberCounts, setMemberCounts]   = useState(null);
   const [staticLoading, setStaticLoading] = useState(true);
+  // undefined = masih dimuat, null = gagal
+  const [debtSummary, setDebtSummary]     = useState(undefined);
 
   // ---- Fetch period-dependent: summary + breakdown ----
   const fetchPeriodData = useCallback(
@@ -76,6 +79,14 @@ export default function OwnerDashboardHome({ onNavigate }) {
     }
   }, []);
 
+  // Terpisah, agar kegagalan di sini tidak mengosongkan bagian lain
+  useEffect(() => {
+    ownerService
+      .getDebts()
+      .then((res) => setDebtSummary(res.success ? res.data.summary : null))
+      .catch(() => setDebtSummary(null));
+  }, []);
+
   // Fetch static data once on mount
   useEffect(() => {
     fetchStaticData();
@@ -108,6 +119,15 @@ export default function OwnerDashboardHome({ onNavigate }) {
           ))}
         </div>
       </div>
+
+      {/* ── Perlu perhatian (kondisi saat ini) ────────────── */}
+      <NeedsAttention
+        memberCounts={memberCounts}
+        debtSummary={debtSummary}
+        fishStocks={fishStocks}
+        loading={staticLoading || debtSummary === undefined}
+        onNavigate={onNavigate}
+      />
 
       {/* ── Row 1: KPI Stat Cards (period-controlled) ─────── */}
       <StatCards data={summary} loading={periodLoading} />
