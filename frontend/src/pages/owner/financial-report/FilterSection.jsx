@@ -5,7 +5,7 @@ const PERIOD_OPTIONS = [
   { value: "daily", label: "Harian" },
   { value: "weekly", label: "Mingguan" },
   { value: "monthly", label: "Bulanan" },
-  { value: "custom", label: "Custom" },
+  { value: "custom", label: "Pilih Tanggal" },
 ];
 
 const FilterSection = ({ filters, onFilterChange }) => {

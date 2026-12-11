@@ -53,7 +53,7 @@ class MemberValidationController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mengambil data pending members',
+                'message' => 'Gagal mengambil data member yang menunggu persetujuan',
             ], 500);
         }
     }
@@ -73,7 +73,7 @@ class MemberValidationController extends Controller
         if (!$regularTierId) {
             return response()->json([
                 'success' => false,
-                'message' => 'REGULAR tier not found - please seed member_tiers table',
+                'message' => 'Data tier REGULAR belum tersedia. Hubungi admin.',
             ], 500);
         }
 
@@ -96,13 +96,13 @@ class MemberValidationController extends Controller
             // 2. Verify user status dan role
             if ($user->status !== 'pending') {
                 throw ValidationException::withMessages([
-                    'user_id' => ['Hanya member pending yang bisa di-approve'],
+                    'user_id' => ['Hanya member berstatus menunggu yang bisa disetujui'],
                 ]);
             }
 
             if ($user->role !== 'member') {
                 throw ValidationException::withMessages([
-                    'user_id' => ['Invalid user role'],
+                    'user_id' => ['Akun ini bukan akun member'],
                 ]);
             }
 
@@ -192,7 +192,7 @@ class MemberValidationController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal approve member: ' . $e->getMessage(),
+                'message' => 'Gagal menyetujui member',
             ], 500);
         }
     }
@@ -224,7 +224,7 @@ class MemberValidationController extends Controller
             if ($user->status !== 'pending') {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Hanya member pending yang bisa ditolak',
+                    'message' => 'Hanya member berstatus menunggu yang bisa ditolak',
                 ], 422);
             }
 
@@ -254,7 +254,7 @@ class MemberValidationController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal reject member',
+                'message' => 'Gagal menolak member',
             ], 500);
         }
     }
@@ -285,7 +285,7 @@ class MemberValidationController extends Controller
             if ($user->status !== 'deactivated') {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Hanya member deactivated yang bisa direaktivasi',
+                    'message' => 'Hanya member nonaktif yang bisa diaktifkan kembali',
                 ], 422);
             }
 
@@ -298,7 +298,7 @@ class MemberValidationController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Member berhasil direaktivasi untuk review ulang',
+                'message' => 'Member berhasil diaktifkan kembali',
                 'data' => [
                     'user_id' => $user->id,
                     'name' => $user->name,
@@ -311,7 +311,7 @@ class MemberValidationController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal reaktivasi member',
+                'message' => 'Gagal mengaktifkan kembali member',
             ], 500);
         }
     }
@@ -388,7 +388,7 @@ class MemberValidationController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal deactivate member',
+                'message' => 'Gagal menonaktifkan member',
             ], 500);
         }
     }

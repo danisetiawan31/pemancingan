@@ -95,7 +95,7 @@ const FishTypeManagement = () => {
       const res = await ownerService.getAllFishRestockHistory();
       if (res.success) setAllHistoryData(res.data.logs);
     } catch {
-      toast.error("Gagal memuat riwayat restock");
+      toast.error("Gagal memuat riwayat tambah stok");
     } finally {
       setAllHistoryLoading(false);
     }
@@ -191,7 +191,7 @@ const FishTypeManagement = () => {
     else if (Number(form.price_per_kg) < 1000)
       errors.price_per_kg = "Harga minimal Rp1.000";
     if (form.alert_threshold_kg !== "" && Number(form.alert_threshold_kg) < 0)
-      errors.alert_threshold_kg = "Threshold tidak boleh negatif";
+      errors.alert_threshold_kg = "Batas stok tidak boleh negatif";
     return errors;
   };
 
@@ -300,13 +300,13 @@ const FishTypeManagement = () => {
         quantity_kg: Number(restockForm.quantity_kg),
         notes: restockForm.notes || null,
       });
-      toast.success("Restock berhasil");
+      toast.success("Stok berhasil ditambahkan");
       setRestockForm({ quantity_kg: "", notes: "" });
       closeModals();
       fetchFishStocks();
       fetchAllHistory();
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Gagal melakukan restock");
+      toast.error(err?.response?.data?.message || "Gagal menambah stok");
     } finally {
       setSubmitLoading(false);
     }
@@ -441,7 +441,7 @@ const FishTypeManagement = () => {
           return [
             { label: "Ubah Status", onClick: () => handleToggleActive(row) },
             { label: "Edit", onClick: () => openEditModal(row) },
-            { label: "Restock", onClick: () => openRestockModal(row) },
+            { label: "Tambah Stok", onClick: () => openRestockModal(row) },
             {
               label: "Hapus",
               variant: "danger",
@@ -529,10 +529,10 @@ const FishTypeManagement = () => {
       <FormDialog
         open={modalState.restock && !!modalState.selectedFishType}
         onClose={closeModals}
-        title={`Restock — ${modalState.selectedFishType?.name}`}
+        title={`Tambah Stok — ${modalState.selectedFishType?.name}`}
         onSubmit={handleRestock}
         loading={submitLoading}
-        submitLabel="Restock"
+        submitLabel="Tambah Stok"
         cancelLabel="Tutup"
       >
         <div className="grid gap-4">
@@ -580,7 +580,7 @@ const FishTypeManagement = () => {
       {/* ======================= RIWAYAT RESTOCK SECTION ======================= */}
       <div className="mt-8 pt-4 border-t border-border">
         <h2 className="text-lg font-semibold text-foreground mb-4">
-          Riwayat Restock
+          Riwayat Tambah Stok
         </h2>
         <div className="flex items-center gap-3 mb-4">
           <Label>Pilih Jenis Ikan</Label>
@@ -603,7 +603,7 @@ const FishTypeManagement = () => {
           columns={historyColumns}
           data={filteredHistory}
           loading={allHistoryLoading}
-          emptyMessage="Belum ada riwayat restock"
+          emptyMessage="Belum ada riwayat tambah stok"
         />
       </div>
     </div>

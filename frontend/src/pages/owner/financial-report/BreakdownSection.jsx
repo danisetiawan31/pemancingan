@@ -26,7 +26,7 @@ const BreakdownSection = ({ data, loading }) => {
 
   return (
     <div className="mb-6">
-      <h3 className="text-sm font-semibold text-foreground mb-3">Breakdown</h3>
+      <h3 className="text-sm font-semibold text-foreground mb-3">Rincian</h3>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Breakdown per Kategori */}
@@ -90,7 +90,7 @@ const BreakdownSection = ({ data, loading }) => {
                     Metode
                   </th>
                   <th className="text-right px-3 py-2 text-muted-foreground font-semibold text-xs sm:text-sm">
-                    Jumlah Trx
+                    Jumlah Transaksi
                   </th>
                   <th className="text-right px-3 py-2 text-muted-foreground font-semibold text-xs sm:text-sm">
                     Total

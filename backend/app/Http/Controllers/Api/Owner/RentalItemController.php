@@ -75,7 +75,7 @@ class RentalItemController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Rental item berhasil ditambahkan',
+            'message' => 'Alat rental berhasil ditambahkan',
             'data'    => ['rental_item' => $item],
         ], 201);
     }
@@ -90,7 +90,7 @@ class RentalItemController extends Controller
         if (!$item) {
             return response()->json([
                 'success' => false,
-                'message' => 'Rental item tidak ditemukan',
+                'message' => 'Alat rental tidak ditemukan',
             ], 404);
         }
 
@@ -133,7 +133,7 @@ class RentalItemController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Rental item berhasil diperbarui',
+            'message' => 'Alat rental berhasil diperbarui',
             'data'    => ['rental_item' => $item->fresh()],
         ]);
     }
@@ -149,7 +149,7 @@ class RentalItemController extends Controller
         if (!$item) {
             return response()->json([
                 'success' => false,
-                'message' => 'Rental item tidak ditemukan',
+                'message' => 'Alat rental tidak ditemukan',
             ], 404);
         }
 
@@ -157,7 +157,7 @@ class RentalItemController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Rental item berhasil dihapus',
+            'message' => 'Alat rental berhasil dihapus',
         ]);
     }
 
@@ -171,7 +171,7 @@ class RentalItemController extends Controller
         if (!$item) {
             return response()->json([
                 'success' => false,
-                'message' => 'Rental item tidak ditemukan',
+                'message' => 'Alat rental tidak ditemukan',
             ], 404);
         }
 
@@ -179,7 +179,7 @@ class RentalItemController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Status rental item berhasil diubah',
+            'message' => 'Status alat rental berhasil diubah',
             'data'    => ['rental_item' => $item->fresh()],
         ]);
     }

@@ -19,32 +19,32 @@ const EMPTY_MESSAGES = {
 const DIALOG_CONFIG = {
   approve: {
     variant: "default",
-    title: "Konfirmasi Approve",
+    title: "Setujui Member",
     description: (name) => `Apakah Anda yakin ingin menyetujui member ${name}?`,
-    confirmLabel: "Approve",
+    confirmLabel: "Setujui",
     inputLabel: null,
   },
   reject: {
     variant: "warning",
-    title: "Konfirmasi Reject",
+    title: "Tolak Member",
     description: (name) => `Apakah Anda yakin ingin menolak member ${name}?`,
-    confirmLabel: "Reject",
-    inputLabel: "Alasan Penolakan",
+    confirmLabel: "Tolak",
+    inputLabel: "Alasan Penolakan (minimal 10 karakter)",
   },
   deactivate: {
     variant: "destructive",
-    title: "Konfirmasi Deactivate",
+    title: "Nonaktifkan Member",
     description: (name) =>
       `Member ${name} akan dinonaktifkan. Data keanggotaan tetap tersimpan dan dapat dipulihkan.`,
-    confirmLabel: "Deactivate",
+    confirmLabel: "Nonaktifkan",
     inputLabel: "Alasan Penonaktifan",
   },
   reactivate: {
     variant: "default",
-    title: "Konfirmasi Reactivate",
+    title: "Aktifkan Kembali Member",
     description: (name) =>
-      `Member ${name} akan direaktivasi untuk review ulang. Lanjutkan?`,
-    confirmLabel: "Reactivate",
+      `Member ${name} akan langsung aktif kembali. Lanjutkan?`,
+    confirmLabel: "Aktifkan Kembali",
     inputLabel: null,
   },
 };
@@ -198,7 +198,7 @@ const MemberManagement = () => {
           await ownerService.reactivateMember(userId);
           toast.success(
             "Berhasil",
-            `Member ${member.name} direaktivasi untuk review ulang`,
+            `Member ${member.name} sudah aktif kembali`,
           );
           break;
       }
@@ -245,7 +245,7 @@ const MemberManagement = () => {
   const activeColumns = [
     { key: "name", header: "Nama" },
     { key: "phone", header: "No HP" },
-    { key: "member_id", header: "Member ID" },
+    { key: "member_id", header: "ID Member" },
     {
       key: "tier",
       header: "Tier",
@@ -263,7 +263,7 @@ const MemberManagement = () => {
     },
     {
       key: "approved_at",
-      header: "Tanggal Approve",
+      header: "Tanggal Disetujui",
       render: (row) => formatDateTime(row.approved_at),
     },
   ];
@@ -318,12 +318,12 @@ const MemberManagement = () => {
         onValueChange={handleTabChange}
         className="mb-6"
         items={[
-          { value: "pending", label: "Pending", badge: counts.pending },
-          { value: "active", label: "Active", badge: counts.active },
-          { value: "rejected", label: "Rejected", badge: counts.rejected },
+          { value: "pending", label: "Menunggu", badge: counts.pending },
+          { value: "active", label: "Aktif", badge: counts.active },
+          { value: "rejected", label: "Ditolak", badge: counts.rejected },
           {
             value: "deactivated",
-            label: "Deactivated",
+            label: "Nonaktif",
             badge: counts.deactivated,
           },
         ]}
@@ -345,9 +345,9 @@ const MemberManagement = () => {
         getRowActions={(row) => {
           if (activeTab === "pending")
             return [
-              { label: "Approve", onClick: () => openDialog("approve", row) },
+              { label: "Setujui", onClick: () => openDialog("approve", row) },
               {
-                label: "Reject",
+                label: "Tolak",
                 variant: "danger",
                 onClick: () => openDialog("reject", row),
               },
@@ -355,7 +355,7 @@ const MemberManagement = () => {
           if (activeTab === "active")
             return [
               {
-                label: "Deactivate",
+                label: "Nonaktifkan",
                 variant: "danger",
                 onClick: () => openDialog("deactivate", row),
               },
@@ -363,7 +363,7 @@ const MemberManagement = () => {
           if (activeTab === "deactivated")
             return [
               {
-                label: "Reactivate",
+                label: "Aktifkan Kembali",
                 onClick: () => openDialog("reactivate", row),
               },
             ];
@@ -382,6 +382,9 @@ const MemberManagement = () => {
           confirmLabel={dialogConfig.confirmLabel}
           cancelLabel="Batal"
           loading={actionLoading}
+          confirmDisabled={
+            dialog.type === "reject" && dialog.inputValue.trim().length < 10
+          }
           inputLabel={dialogConfig.inputLabel}
           inputValue={dialog.inputValue}
           onInputChange={(e) =>

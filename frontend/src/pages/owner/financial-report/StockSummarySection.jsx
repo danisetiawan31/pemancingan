@@ -30,7 +30,7 @@ const StockSummarySection = ({ data, loading }) => {
                     Terjual (kg)
                   </th>
                   <th className="text-right px-3 py-2 text-muted-foreground font-semibold text-xs sm:text-sm">
-                    Restock (kg)
+                    Stok Masuk (kg)
                   </th>
                   <th className="text-right px-3 py-2 text-muted-foreground font-semibold text-xs sm:text-sm">
                     Stok Saat Ini (kg)

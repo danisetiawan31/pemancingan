@@ -24,9 +24,9 @@ const CONFIRM_CONFIG = {
   },
   unpublish: {
     variant: "warning",
-    confirmLabel: "Unpublish",
+    confirmLabel: "Batalkan Publikasi",
     getDescription: (title) =>
-      `Unpublish event "${title}"? Event tidak akan terlihat publik.`,
+      `Batalkan publikasi "${title}"? Event tidak akan terlihat publik.`,
   },
   delete: {
     variant: "destructive",
@@ -186,7 +186,9 @@ const EventManagement = () => {
     try {
       await ownerService.toggleEventPublish(selectedEvent.id, newStatus);
       toast.success(
-        `Event berhasil di-${newStatus === "published" ? "publikasikan" : "unpublish"}`,
+        newStatus === "published"
+          ? "Event berhasil dipublikasikan"
+          : "Publikasi event dibatalkan",
       );
       closeConfirmModal();
       fetchEvents(filters);
@@ -319,7 +321,7 @@ const EventManagement = () => {
               ? "Hapus Event"
               : confirmModal.type === "publish"
                 ? "Publikasikan Event"
-                : "Unpublish Event"
+                : "Batalkan Publikasi"
           }
           description={
             confirmModal.selectedEvent

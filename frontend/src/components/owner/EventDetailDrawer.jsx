@@ -155,12 +155,12 @@ export default function EventDetailDrawer({
                   {isPublished ? (
                     <>
                       <EyeOff className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">Unpublish</span>
+                      <span className="truncate">Sembunyikan</span>
                     </>
                   ) : (
                     <>
                       <Globe className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">Publish</span>
+                      <span className="truncate">Publikasi</span>
                     </>
                   )}
                 </Button>

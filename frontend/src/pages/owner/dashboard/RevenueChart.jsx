@@ -24,7 +24,7 @@ function CustomTooltip({ active, payload, label }) {
       <p className="font-semibold text-foreground mb-1">{label}</p>
       {revenue && (
         <p className="text-emerald-500">
-          Revenue: {formatCurrency(revenue.value)}
+          Pendapatan: {formatCurrency(revenue.value)}
         </p>
       )}
       {txn && (
@@ -51,7 +51,7 @@ export default function RevenueChart({ data, loading }) {
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <h2 className="text-sm font-semibold text-foreground mb-4">
-        Tren Revenue 7 Hari Terakhir
+        Tren Pendapatan 7 Hari Terakhir
       </h2>
       {loading ? (
         <SkeletonChart />
@@ -103,7 +103,7 @@ export default function RevenueChart({ data, loading }) {
             <Legend
               wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
               formatter={(value) =>
-                value === "net_revenue" ? "Net Revenue" : "Transaksi"
+                value === "net_revenue" ? "Pendapatan Bersih" : "Transaksi"
               }
             />
             <Bar

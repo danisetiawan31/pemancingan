@@ -54,7 +54,7 @@ export default function CategoryBreakdown({ data, loading }) {
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <h2 className="text-sm font-semibold text-foreground mb-4">
-        Breakdown Kategori
+        Rincian per Kategori
       </h2>
       {loading ? (
         <SkeletonChart />

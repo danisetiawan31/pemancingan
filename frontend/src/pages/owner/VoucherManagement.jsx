@@ -80,9 +80,9 @@ const VoucherManagement = () => {
         const mapped = { rank_1: "", rank_2: "", rank_3: "" };
         if (Array.isArray(configData)) {
           configData.forEach((c) => {
-            if (c.rank === 1) mapped.rank_1 = c.amount;
-            if (c.rank === 2) mapped.rank_2 = c.amount;
-            if (c.rank === 3) mapped.rank_3 = c.amount;
+            if (c.rank === 1) mapped.rank_1 = Number(c.amount);
+            if (c.rank === 2) mapped.rank_2 = Number(c.amount);
+            if (c.rank === 3) mapped.rank_3 = Number(c.amount);
           });
         } else {
           mapped.rank_1 = configData.rank_1 ?? "";
@@ -167,7 +167,7 @@ const VoucherManagement = () => {
     },
     {
       key: "rank",
-      header: "Rank",
+      header: "Peringkat",
       align: "center",
       width: "100px",
       render: (row) => row.rank ?? "-",
@@ -212,7 +212,7 @@ const VoucherManagement = () => {
             <div className="flex flex-wrap gap-4">
               {[1, 2, 3].map((rank) => (
                 <div key={rank} className="grid gap-1.5 min-w-[180px]">
-                  <Label>Rank {rank} (Rp)</Label>
+                  <Label>Peringkat {rank} (Rp)</Label>
                   <Input
                     type="number"
                     min="0"
@@ -297,6 +297,7 @@ const VoucherManagement = () => {
           data={vouchers}
           loading={voucherLoading}
           emptyMessage="Belum ada data voucher"
+          minColumnWidth={130}
         />
       </div>
     </div>

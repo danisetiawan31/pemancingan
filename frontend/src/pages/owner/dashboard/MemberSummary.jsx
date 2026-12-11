@@ -5,7 +5,7 @@ import { formatNumber } from "@/utils/utils";
 
 const STAT_ITEMS = [
   { key: "active", label: "Aktif", colorClass: "text-emerald-500" },
-  { key: "pending", label: "Pending", colorClass: "text-amber-500" },
+  { key: "pending", label: "Menunggu", colorClass: "text-amber-500" },
   { key: "rejected", label: "Ditolak", colorClass: "text-rose-500" },
   {
     key: "deactivated",
@@ -37,7 +37,7 @@ export default function MemberSummary({ data, loading, onNavigate }) {
             onClick={() => onNavigate?.("members")}
             className="h-7 px-3 text-xs"
           >
-            Lihat Approval ({pending})
+            Perlu Disetujui ({pending})
           </Button>
         )}
       </div>

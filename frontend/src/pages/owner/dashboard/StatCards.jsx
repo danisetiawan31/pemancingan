@@ -6,7 +6,7 @@ import { TrendingUp, Receipt, Users, Tag } from "lucide-react";
 const CARDS = [
   {
     key: "net_revenue",
-    label: "Net Revenue",
+    label: "Pendapatan Bersih",
     icon: TrendingUp,
     color: "text-emerald-500",
     bg: "bg-emerald-500/10",

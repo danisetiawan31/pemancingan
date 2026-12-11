@@ -101,7 +101,7 @@ class FishStockController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal melakukan restock',
+                'message' => 'Gagal menambah stok',
             ], 500);
         }
     }
@@ -137,7 +137,7 @@ class FishStockController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Threshold alert berhasil diperbarui',
+            'message' => 'Batas peringatan stok berhasil diperbarui',
             'data'    => [
                 'fish_type'          => $fishType->name,
                 'alert_threshold_kg' => $stock->fresh()->alert_threshold_kg,

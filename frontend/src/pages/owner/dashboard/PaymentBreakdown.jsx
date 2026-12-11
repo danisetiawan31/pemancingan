@@ -29,7 +29,7 @@ function CustomTooltip({ active, payload }) {
         {payment_method}
       </p>
       <p className="text-muted-foreground">
-        Revenue: {formatCurrency(total_final_amount)}
+        Pendapatan: {formatCurrency(total_final_amount)}
       </p>
       <p className="text-muted-foreground">Transaksi: {total_transactions}</p>
     </div>

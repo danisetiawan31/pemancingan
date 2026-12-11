@@ -131,7 +131,7 @@ class EmployeeController extends Controller
         if ($employee->status === 'deactivated') {
             return response()->json([
                 'success' => false,
-                'message' => 'Employee sudah nonaktif',
+                'message' => 'Pegawai sudah nonaktif',
             ], 422);
         }
         $request->validate([
@@ -165,7 +165,7 @@ class EmployeeController extends Controller
         if ($employee->status !== 'deactivated') {
             return response()->json([
                 'success' => false,
-                'message' => 'Employee sudah aktif',
+                'message' => 'Pegawai sudah aktif',
             ], 422);
         }
         $employee->update([

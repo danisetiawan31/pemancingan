@@ -73,7 +73,7 @@ const RentalManagement = () => {
           });
         }
       } catch {
-        toast.error("Gagal memuat data rental item");
+        toast.error("Gagal memuat data alat rental");
       } finally {
         setLoading(false);
       }
@@ -238,7 +238,7 @@ const RentalManagement = () => {
       fetchItems(filters);
     } catch (err) {
       toast.error(
-        err?.response?.data?.message || "Gagal menyimpan rental item",
+        err?.response?.data?.message || "Gagal menyimpan alat rental",
       );
     } finally {
       setSubmitLoading(false);
@@ -254,7 +254,7 @@ const RentalManagement = () => {
       fetchItems(filters);
     } catch (err) {
       toast.error(
-        err?.response?.data?.message || "Gagal menghapus rental item",
+        err?.response?.data?.message || "Gagal menghapus alat rental",
       );
     } finally {
       setSubmitLoading(false);
@@ -277,7 +277,7 @@ const RentalManagement = () => {
           i.id === item.id ? { ...i, is_active: item.is_active } : i,
         ),
       );
-      toast.error("Gagal mengubah status rental item");
+      toast.error("Gagal mengubah status alat rental");
     }
   };
 
@@ -318,7 +318,7 @@ const RentalManagement = () => {
       {/* Header row */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Rental Item</h1>
+          <h1 className="text-2xl font-bold text-foreground">Alat Rental</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             Total: <strong>{summary.total}</strong> · Aktif:{" "}
             <strong>{summary.active_count}</strong> · Nonaktif:{" "}
@@ -336,7 +336,7 @@ const RentalManagement = () => {
           type="text"
           value={searchInput}
           onChange={handleSearchChange}
-          placeholder="Cari nama item..."
+          placeholder="Cari nama alat..."
           className="w-full sm:w-48 text-sm"
         />
         <label className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -357,7 +357,7 @@ const RentalManagement = () => {
         columns={columns}
         data={items}
         loading={loading}
-        emptyMessage="Belum ada rental item"
+        emptyMessage="Belum ada alat rental"
         getRowActions={(row) => {
           if (row.deleted_at) return [];
           return [
@@ -381,7 +381,7 @@ const RentalManagement = () => {
         open={modalState.form}
         onClose={closeModals}
         title={
-          modalState.mode === "edit" ? "Edit Rental Item" : "Tambah Rental Item"
+          modalState.mode === "edit" ? "Edit Alat Rental" : "Tambah Alat Rental"
         }
         onSubmit={handleSubmit}
         loading={submitLoading}
@@ -507,7 +507,7 @@ const RentalManagement = () => {
         onClose={closeModals}
         onConfirm={handleDelete}
         title="Konfirmasi Hapus"
-        description={`Hapus rental item "${modalState.selectedItem?.name}"? Tindakan ini tidak dapat dibatalkan.`}
+        description={`Hapus alat rental "${modalState.selectedItem?.name}"? Tindakan ini tidak dapat dibatalkan.`}
         variant="destructive"
         confirmLabel="Ya, Hapus"
         cancelLabel="Batal"

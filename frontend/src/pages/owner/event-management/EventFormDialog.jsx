@@ -29,7 +29,7 @@ const CATEGORY_OPTIONS = [
 
 const STATUS_OPTIONS = [
   { value: "draft", label: "Draft" },
-  { value: "published", label: "Published" },
+  { value: "published", label: "Dipublikasi" },
 ];
 
 // ==================== COMPONENT ====================

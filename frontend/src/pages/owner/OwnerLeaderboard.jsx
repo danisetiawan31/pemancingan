@@ -76,13 +76,13 @@ const OwnerLeaderboard = () => {
   const columns = [
     {
       key: "rank",
-      header: "Rank",
+      header: "Peringkat",
       align: "center",
-      width: "50px",
+      width: "100px",
       render: (row) => getMedalIcon(row.rank),
     },
     { key: "name", header: "Nama Lengkap", render: (row) => row.name },
-    { key: "member_id", header: "Member ID", render: (row) => row.member_id },
+    { key: "member_id", header: "ID Member", render: (row) => row.member_id },
     {
       key: "tier",
       header: "Tier",
@@ -131,7 +131,7 @@ const OwnerLeaderboard = () => {
           <RefreshCw
             className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`}
           />
-          Refresh
+          Muat Ulang
         </Button>
       </div>
 
