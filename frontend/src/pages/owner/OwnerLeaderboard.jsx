@@ -146,7 +146,7 @@ const OwnerLeaderboard = () => {
           Error: {error}
         </div>
       ) : (
-        <div className="mt-4">
+        <div className="mt-4" data-tour="owner-leaderboard">
           <DataTable
             columns={columns}
             data={leaderboard}

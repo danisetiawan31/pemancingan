@@ -325,7 +325,7 @@ const RentalManagement = () => {
             <strong>{summary.inactive_count}</strong>
           </p>
         </div>
-        <Button onClick={openAddModal}>
+        <Button onClick={openAddModal} data-tour="owner-rental-add">
           <Plus className="w-4 h-4" />
         </Button>
       </div>
@@ -353,28 +353,30 @@ const RentalManagement = () => {
       </div>
 
       {/* Table */}
-      <DataTable
-        columns={columns}
-        data={items}
-        loading={loading}
-        emptyMessage="Belum ada alat rental"
-        getRowActions={(row) => {
-          if (row.deleted_at) return [];
-          return [
-            {
-              label: row.is_active ? "Nonaktifkan" : "Aktifkan",
-              onClick: () => handleToggleActive(row),
-            },
-            { label: "Edit", onClick: () => openEditModal(row) },
-            {
-              label: "Hapus",
-              variant: "danger",
-              onClick: () => openDeleteModal(row),
-            },
-          ];
-        }}
-        rowClassName={(row) => (row.deleted_at ? "opacity-50" : "")}
-      />
+      <div data-tour="owner-rental-list">
+        <DataTable
+          columns={columns}
+          data={items}
+          loading={loading}
+          emptyMessage="Belum ada alat rental"
+          getRowActions={(row) => {
+            if (row.deleted_at) return [];
+            return [
+              {
+                label: row.is_active ? "Nonaktifkan" : "Aktifkan",
+                onClick: () => handleToggleActive(row),
+              },
+              { label: "Edit", onClick: () => openEditModal(row) },
+              {
+                label: "Hapus",
+                variant: "danger",
+                onClick: () => openDeleteModal(row),
+              },
+            ];
+          }}
+          rowClassName={(row) => (row.deleted_at ? "opacity-50" : "")}
+        />
+      </div>
 
       {/* Form Modal */}
       <FormDialog

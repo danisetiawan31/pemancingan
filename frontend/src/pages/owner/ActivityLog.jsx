@@ -142,7 +142,7 @@ const ActivityLog = () => {
   return (
     <div className="space-y-4">
       {/* Tab Navigation */}
-      <div className="border-b border-border">
+      <div data-tour="owner-activity-tabs" className="border-b border-border">
         <nav className="flex gap-1">
           {TABS.map(({ key, label, icon: Icon }) => {
             const isActive = activeTab === key;

@@ -211,7 +211,10 @@ const Debts = () => {
         lewat halaman Pembayaran.
       </p>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div
+        data-tour="owner-debts-summary"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+      >
         <SummaryCard
           label="Belum Dibayar"
           value={summary.outstanding_total}

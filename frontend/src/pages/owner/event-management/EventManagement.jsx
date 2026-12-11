@@ -228,7 +228,11 @@ const EventManagement = () => {
           >
             🌐 Tampilan Publik
           </Button>
-          <Button size="sm" onClick={openAddModal}>
+          <Button
+            size="sm"
+            onClick={openAddModal}
+            data-tour="owner-event-add"
+          >
             <Plus className="w-4 h-4" />
           </Button>
         </div>

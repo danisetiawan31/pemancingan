@@ -200,7 +200,10 @@ const VoucherManagement = () => {
       <h1 className="text-2xl font-bold text-foreground">Manajemen Voucher</h1>
 
       {/* ===== SECTION 1: Konfigurasi Voucher ===== */}
-      <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-4">
+      <div
+        data-tour="owner-voucher-config"
+        className="rounded-lg border border-border bg-muted/30 p-4 space-y-4"
+      >
         <h2 className="text-sm font-semibold text-foreground">
           Konfigurasi Nilai Voucher
         </h2>

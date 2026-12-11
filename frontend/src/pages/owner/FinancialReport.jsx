@@ -147,7 +147,9 @@ const FinancialReport = () => {
 
   return (
     <div>
-      <FilterSection filters={filters} onFilterChange={handleFilterChange} />
+      <div data-tour="owner-report-filter">
+        <FilterSection filters={filters} onFilterChange={handleFilterChange} />
+      </div>
 
       <SummarySection data={summaryData} loading={loadingSummary} />
 
@@ -155,16 +157,18 @@ const FinancialReport = () => {
 
       <StockSummarySection data={stockData} loading={loadingStock} />
 
-      <DetailTableSection
-        key={`${filters.period}-${filters.start_date}-${filters.end_date}-${page}`}
-        data={transactionsData}
-        meta={transactionsMeta}
-        loading={loadingTransactions}
-        page={page}
-        onPageChange={handlePageChange}
-        onExport={handleExport}
-        exporting={exporting}
-      />
+      <div data-tour="owner-report-export">
+        <DetailTableSection
+          key={`${filters.period}-${filters.start_date}-${filters.end_date}-${page}`}
+          data={transactionsData}
+          meta={transactionsMeta}
+          loading={loadingTransactions}
+          page={page}
+          onPageChange={handlePageChange}
+          onExport={handleExport}
+          exporting={exporting}
+        />
+      </div>
     </div>
   );
 };

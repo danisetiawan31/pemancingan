@@ -332,7 +332,11 @@ const EmployeeManagement = () => {
             Kelola akun, status, dan data pegawai.
           </p>
         </div>
-        <Button onClick={openCreate} className="shrink-0">
+        <Button
+          onClick={openCreate}
+          className="shrink-0"
+          data-tour="owner-employee-add"
+        >
           <UserPlus className="size-4" />
           {/* Tambah Pegawai */}
         </Button>
@@ -354,39 +358,41 @@ const EmployeeManagement = () => {
       />
 
       {/* Table */}
-      <DataTable
-        columns={currentColumns}
-        data={currentData}
-        loading={loading}
-        emptyMessage={
-          activeTab === "active"
-            ? "Belum ada pegawai aktif"
-            : "Tidak ada pegawai yang dinonaktifkan"
-        }
-        getRowActions={(row) => {
-          if (activeTab === "active")
-            return [
-              { label: "Edit Data", onClick: () => openEdit(row) },
-              {
-                label: "Ubah Password",
-                onClick: () => openPasswordForm(row),
-              },
-              {
-                label: "Nonaktifkan",
-                variant: "danger",
-                onClick: () => openDeactivate(row),
-              },
-            ];
-          if (activeTab === "deactivated")
-            return [
-              {
-                label: "Aktifkan",
-                onClick: () => openReactivate(row),
-              },
-            ];
-          return [];
-        }}
-      />
+      <div data-tour="owner-employee-list">
+        <DataTable
+          columns={currentColumns}
+          data={currentData}
+          loading={loading}
+          emptyMessage={
+            activeTab === "active"
+              ? "Belum ada pegawai aktif"
+              : "Tidak ada pegawai yang dinonaktifkan"
+          }
+          getRowActions={(row) => {
+            if (activeTab === "active")
+              return [
+                { label: "Edit Data", onClick: () => openEdit(row) },
+                {
+                  label: "Ubah Password",
+                  onClick: () => openPasswordForm(row),
+                },
+                {
+                  label: "Nonaktifkan",
+                  variant: "danger",
+                  onClick: () => openDeactivate(row),
+                },
+              ];
+            if (activeTab === "deactivated")
+              return [
+                {
+                  label: "Aktifkan",
+                  onClick: () => openReactivate(row),
+                },
+              ];
+            return [];
+          }}
+        />
+      </div>
 
       {/* ── Create / Edit Dialog ─────────────────────────────────── */}
       <FormDialog

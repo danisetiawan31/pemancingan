@@ -19,6 +19,8 @@ import { removeToken, getUser, setUser } from "@/utils/tokenManager";
 import { useNotification } from "@/hooks/useNotification";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import ProfilePage from "@/pages/profile/ProfilePage";
+import TourHelp from "@/tour/TourHelp";
+import { OWNER_TOUR_CONFIG } from "@/tour/ownerTour";
 import {
   LayoutDashboard,
   Users,
@@ -98,6 +100,14 @@ const OwnerDashboard = () => {
       user={{ name: currentUser?.name, role: "Owner" }}
       unreadCount={unreadCount}
       onLogout={handleLogout}
+      help={
+        <TourHelp
+          config={OWNER_TOUR_CONFIG}
+          userId={currentUser?.id}
+          activePage={activeMenu}
+          navigate={handleTabChange}
+        />
+      }
     >
       {activeMenu === "dashboard" && (
         <OwnerDashboardHome onNavigate={handleTabChange} />

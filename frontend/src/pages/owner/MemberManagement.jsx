@@ -313,63 +313,67 @@ const MemberManagement = () => {
         </p>
       </div>
 
-      <TabsNav
-        value={activeTab}
-        onValueChange={handleTabChange}
-        className="mb-6"
-        items={[
-          { value: "pending", label: "Menunggu", badge: counts.pending },
-          { value: "active", label: "Aktif", badge: counts.active },
-          { value: "rejected", label: "Ditolak", badge: counts.rejected },
-          {
-            value: "deactivated",
-            label: "Nonaktif",
-            badge: counts.deactivated,
-          },
-        ]}
-      />
+      <div data-tour="owner-member-tabs">
+        <TabsNav
+          value={activeTab}
+          onValueChange={handleTabChange}
+          className="mb-6"
+          items={[
+            { value: "pending", label: "Menunggu", badge: counts.pending },
+            { value: "active", label: "Aktif", badge: counts.active },
+            { value: "rejected", label: "Ditolak", badge: counts.rejected },
+            {
+              value: "deactivated",
+              label: "Nonaktif",
+              badge: counts.deactivated,
+            },
+          ]}
+        />
+      </div>
 
-      <DataTable
-        columns={
-          activeTab === "pending"
-            ? pendingColumns
-            : activeTab === "active"
-              ? activeColumns
-              : activeTab === "rejected"
-                ? rejectedColumns
-                : deactivatedColumns
-        }
-        data={tabData}
-        loading={isTabLoading}
-        emptyMessage={EMPTY_MESSAGES[activeTab]}
-        getRowActions={(row) => {
-          if (activeTab === "pending")
-            return [
-              { label: "Setujui", onClick: () => openDialog("approve", row) },
-              {
-                label: "Tolak",
-                variant: "danger",
-                onClick: () => openDialog("reject", row),
-              },
-            ];
-          if (activeTab === "active")
-            return [
-              {
-                label: "Nonaktifkan",
-                variant: "danger",
-                onClick: () => openDialog("deactivate", row),
-              },
-            ];
-          if (activeTab === "deactivated")
-            return [
-              {
-                label: "Aktifkan Kembali",
-                onClick: () => openDialog("reactivate", row),
-              },
-            ];
-          return [];
-        }}
-      />
+      <div data-tour="owner-member-list">
+        <DataTable
+          columns={
+            activeTab === "pending"
+              ? pendingColumns
+              : activeTab === "active"
+                ? activeColumns
+                : activeTab === "rejected"
+                  ? rejectedColumns
+                  : deactivatedColumns
+          }
+          data={tabData}
+          loading={isTabLoading}
+          emptyMessage={EMPTY_MESSAGES[activeTab]}
+          getRowActions={(row) => {
+            if (activeTab === "pending")
+              return [
+                { label: "Setujui", onClick: () => openDialog("approve", row) },
+                {
+                  label: "Tolak",
+                  variant: "danger",
+                  onClick: () => openDialog("reject", row),
+                },
+              ];
+            if (activeTab === "active")
+              return [
+                {
+                  label: "Nonaktifkan",
+                  variant: "danger",
+                  onClick: () => openDialog("deactivate", row),
+                },
+              ];
+            if (activeTab === "deactivated")
+              return [
+                {
+                  label: "Aktifkan Kembali",
+                  onClick: () => openDialog("reactivate", row),
+                },
+              ];
+            return [];
+          }}
+        />
+      </div>
 
       {dialogConfig && (
         <ConfirmDialog

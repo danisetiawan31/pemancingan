@@ -102,7 +102,10 @@ export default function OwnerDashboardHome({ onNavigate }) {
       {/* ── Row 0: Header + Period Toggle ─────────────────── */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
-        <div className="flex items-center gap-1 p-1 rounded-lg bg-muted">
+        <div
+          data-tour="owner-period"
+          className="flex items-center gap-1 p-1 rounded-lg bg-muted"
+        >
           {PERIOD_OPTIONS.map((opt) => (
             <button
               key={opt.value}
@@ -121,13 +124,15 @@ export default function OwnerDashboardHome({ onNavigate }) {
       </div>
 
       {/* ── Perlu perhatian (kondisi saat ini) ────────────── */}
-      <NeedsAttention
-        memberCounts={memberCounts}
-        debtSummary={debtSummary}
-        fishStocks={fishStocks}
-        loading={staticLoading || debtSummary === undefined}
-        onNavigate={onNavigate}
-      />
+      <div data-tour="owner-attention">
+        <NeedsAttention
+          memberCounts={memberCounts}
+          debtSummary={debtSummary}
+          fishStocks={fishStocks}
+          loading={staticLoading || debtSummary === undefined}
+          onNavigate={onNavigate}
+        />
+      </div>
 
       {/* ── Row 1: KPI Stat Cards (period-controlled) ─────── */}
       <StatCards data={summary} loading={periodLoading} />

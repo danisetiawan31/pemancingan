@@ -401,7 +401,7 @@ const FishTypeManagement = () => {
         <h1 className="text-2xl font-bold text-foreground">
           Manajemen Jenis Ikan
         </h1>
-        <Button onClick={openAddModal}>
+        <Button onClick={openAddModal} data-tour="owner-fish-add">
           <Plus className="w-4 h-4" />
         </Button>
       </div>
@@ -431,26 +431,28 @@ const FishTypeManagement = () => {
       </div>
 
       {/* Fish Type Table */}
-      <DataTable
-        columns={fishTypeColumns}
-        data={fishTypes}
-        loading={loading}
-        emptyMessage="Belum ada jenis ikan"
-        getRowActions={(row) => {
-          if (row.deleted_at) return [];
-          return [
-            { label: "Ubah Status", onClick: () => handleToggleActive(row) },
-            { label: "Edit", onClick: () => openEditModal(row) },
-            { label: "Tambah Stok", onClick: () => openRestockModal(row) },
-            {
-              label: "Hapus",
-              variant: "danger",
-              onClick: () => openDeleteModal(row),
-            },
-          ];
-        }}
-        rowClassName={(row) => (row.deleted_at ? "opacity-50" : "")}
-      />
+      <div data-tour="owner-fish-list">
+        <DataTable
+          columns={fishTypeColumns}
+          data={fishTypes}
+          loading={loading}
+          emptyMessage="Belum ada jenis ikan"
+          getRowActions={(row) => {
+            if (row.deleted_at) return [];
+            return [
+              { label: "Ubah Status", onClick: () => handleToggleActive(row) },
+              { label: "Edit", onClick: () => openEditModal(row) },
+              { label: "Tambah Stok", onClick: () => openRestockModal(row) },
+              {
+                label: "Hapus",
+                variant: "danger",
+                onClick: () => openDeleteModal(row),
+              },
+            ];
+          }}
+          rowClassName={(row) => (row.deleted_at ? "opacity-50" : "")}
+        />
+      </div>
 
       {/* Form Modal */}
       <FormDialog

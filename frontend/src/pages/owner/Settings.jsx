@@ -185,7 +185,10 @@ const Settings = () => {
       <h1 className="text-2xl font-bold text-foreground">Pengaturan Sistem</h1>
 
       {/* ===== SECTION 1: Konfigurasi QRIS ===== */}
-      <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-4">
+      <div
+        data-tour="owner-settings-qris"
+        className="rounded-lg border border-border bg-muted/30 p-4 space-y-4"
+      >
         <h2 className="text-sm font-semibold text-foreground">
           Konfigurasi QRIS
         </h2>
@@ -263,7 +266,10 @@ const Settings = () => {
       </div>
 
       {/* ===== SECTION 2: Konfigurasi Deposit Tamu ===== */}
-      <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-4">
+      <div
+        data-tour="owner-settings-deposit"
+        className="rounded-lg border border-border bg-muted/30 p-4 space-y-4"
+      >
         <h2 className="text-sm font-semibold text-foreground">
           Konfigurasi Deposit Tamu
         </h2>
@@ -309,7 +315,10 @@ const Settings = () => {
       </div>
 
       {/* ===== SECTION 3: Jam Operasional ===== */}
-      <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-4">
+      <div
+        data-tour="owner-settings-closing"
+        className="rounded-lg border border-border bg-muted/30 p-4 space-y-4"
+      >
         <h2 className="text-sm font-semibold text-foreground">
           Jam Operasional
         </h2>

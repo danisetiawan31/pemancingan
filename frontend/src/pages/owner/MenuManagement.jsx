@@ -372,7 +372,7 @@ const MenuManagement = () => {
             <strong>{summary.unavailable_count}</strong>
           </p>
         </div>
-        <Button onClick={openAddModal}>
+        <Button onClick={openAddModal} data-tour="owner-menu-add">
           <Plus className="w-4 h-4" />
         </Button>
       </div>
@@ -424,32 +424,34 @@ const MenuManagement = () => {
       </div>
 
       {/* Table */}
-      <DataTable
-        columns={menuColumns}
-        data={menus}
-        loading={loading}
-        emptyMessage="Belum ada menu"
-        getRowActions={(row) => {
-          if (row.deleted_at) return [];
-          return [
-            {
-              label: "Ubah Ketersediaan",
-              onClick: () => handleToggleAvailability(row),
-            },
-            {
-              label: row.is_special ? "Nonaktifkan Spesial" : "Jadikan Spesial",
-              onClick: () => handleToggleSpecial(row),
-            },
-            { label: "Edit", onClick: () => openEditModal(row) },
-            {
-              label: "Hapus",
-              variant: "danger",
-              onClick: () => openDeleteModal(row),
-            },
-          ];
-        }}
-        rowClassName={(row) => (row.deleted_at ? "opacity-50" : "")}
-      />
+      <div data-tour="owner-menu-list">
+        <DataTable
+          columns={menuColumns}
+          data={menus}
+          loading={loading}
+          emptyMessage="Belum ada menu"
+          getRowActions={(row) => {
+            if (row.deleted_at) return [];
+            return [
+              {
+                label: "Ubah Ketersediaan",
+                onClick: () => handleToggleAvailability(row),
+              },
+              {
+                label: row.is_special ? "Nonaktifkan Spesial" : "Jadikan Spesial",
+                onClick: () => handleToggleSpecial(row),
+              },
+              { label: "Edit", onClick: () => openEditModal(row) },
+              {
+                label: "Hapus",
+                variant: "danger",
+                onClick: () => openDeleteModal(row),
+              },
+            ];
+          }}
+          rowClassName={(row) => (row.deleted_at ? "opacity-50" : "")}
+        />
+      </div>
 
       {/* Form Modal */}
       <FormDialog
