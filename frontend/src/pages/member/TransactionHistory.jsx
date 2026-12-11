@@ -61,7 +61,10 @@ const TransactionHistory = () => {
         Riwayat Transaksi
       </h2>
 
-      <div className="bg-background border border-border rounded-lg overflow-hidden">
+      <div
+        data-tour="member-history"
+        className="bg-background border border-border rounded-lg overflow-hidden"
+      >
         {loading ? (
           <p className="text-muted-foreground text-sm p-4">
             Memuat transaksi...

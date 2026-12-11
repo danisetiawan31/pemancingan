@@ -19,6 +19,8 @@ import { LayoutDashboard, ShoppingBag, History, Trophy } from "lucide-react";
 import MemberDashboardHome from "./MemberDashboardHome";
 import Leaderboard from "./Leaderboard";
 import ProfilePage from "@/pages/profile/ProfilePage";
+import TourHelp from "@/tour/TourHelp";
+import { MEMBER_TOUR_CONFIG } from "@/tour/memberTour";
 
 const Dashboard = () => {
   const [profile, setProfile] = useState(null);
@@ -104,15 +106,28 @@ const Dashboard = () => {
 
   const currentUser = getUser();
 
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+    setSearchParams({ tab }, { replace: true });
+  };
+
   return (
     <DashboardLayout
       navGroups={memberNavGroups}
       activeItem={activeTab}
-      onNavChange={(tab) => { setActiveTab(tab); setSearchParams({ tab }, { replace: true }); }}
+      onNavChange={handleTabChange}
       title="Sistem Pemancingan"
       user={{ name: currentUser?.name, role: "Member" }}
       unreadCount={unreadCount}
       onLogout={handleLogout}
+      help={
+        <TourHelp
+          config={MEMBER_TOUR_CONFIG}
+          userId={currentUser?.id}
+          activePage={activeTab}
+          navigate={handleTabChange}
+        />
+      }
     >
       {loading && <div>Loading profile...</div>}
 

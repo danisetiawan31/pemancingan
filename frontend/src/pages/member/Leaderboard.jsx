@@ -151,7 +151,10 @@ export default function Leaderboard() {
     <div className="space-y-6">
       {/* ── Personal Summary Card ── */}
       {profileData && (
-        <div className="rounded-xl border border-border bg-card p-5 space-y-4">
+        <div
+          data-tour="member-rank"
+          className="rounded-xl border border-border bg-card p-5 space-y-4"
+        >
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">

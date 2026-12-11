@@ -37,7 +37,10 @@ export default function MemberDashboardHome({
       {/* Row 1: Card & Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Left: Membership Card */}
-        <div className="rounded-xl border border-border bg-card p-5 relative">
+        <div
+          data-tour="member-card"
+          className="rounded-xl border border-border bg-card p-5 relative"
+        >
           <div className="flex justify-between items-start mb-4">
             <div>
               <p className="text-base font-bold text-foreground">
@@ -131,7 +134,10 @@ export default function MemberDashboardHome({
       </div>
 
       {/* Row 2: Progress Tier */}
-      <div className="rounded-xl border border-border bg-card p-5">
+      <div
+        data-tour="member-tier"
+        className="rounded-xl border border-border bg-card p-5"
+      >
         <h2 className="text-sm font-semibold text-foreground mb-4">
           Progress Tier
         </h2>
@@ -170,7 +176,10 @@ export default function MemberDashboardHome({
       </div>
 
       {/* Row 3: Voucher Aktif */}
-      <div className="rounded-xl border border-border bg-card p-5">
+      <div
+        data-tour="member-voucher"
+        className="rounded-xl border border-border bg-card p-5"
+      >
         <div className="flex items-center gap-2 mb-4">
           <Ticket className="w-4 h-4 text-emerald-600" />
           <h2 className="text-sm font-semibold text-foreground">

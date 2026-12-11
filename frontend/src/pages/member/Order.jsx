@@ -9,15 +9,17 @@ import { Button } from "@/components/common/Button";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { imageCell } from "@/components/common/ImageCell";
 import { Star, Minus, Plus } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const Order = () => {
   const [menus, setMenus] = useState([]);
   const [quantities, setQuantities] = useState({});
-  const [fetchLoading, setFetchLoading] = useState(false);
+  const [fetchLoading, setFetchLoading] = useState(true);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [myOrders, setMyOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const toast = useToast();
+  const isMobile = useIsMobile();
 
   // ==================== FETCH MY ORDERS ====================
   const fetchMyOrders = useCallback(async () => {
@@ -122,11 +124,18 @@ const Order = () => {
         key: "name",
         header: "Nama",
         render: (row) => (
-          <div className="flex items-center gap-1.5">
-            {row.is_special && (
-              <Star className="size-3.5 text-amber-500 shrink-0" />
+          <div className="flex min-w-0 flex-col">
+            <div className="flex items-center gap-1.5">
+              {row.is_special && (
+                <Star className="size-3.5 text-amber-500 shrink-0" />
+              )}
+              <span className="font-medium">{row.name}</span>
+            </div>
+            {isMobile && (
+              <span className="text-muted-foreground">
+                {formatCurrency(row.price)}
+              </span>
             )}
-            <span className="font-medium">{row.name}</span>
           </div>
         ),
       },
@@ -143,6 +152,7 @@ const Order = () => {
       {
         key: "qty",
         header: "Qty",
+        width: isMobile ? "120px" : undefined,
         render: (row) => {
           const qty = quantities[row.id] || 0;
           return (
@@ -180,8 +190,14 @@ const Order = () => {
         },
       },
     ],
-    [quantities],
+    [quantities, isMobile],
   );
+
+  // Di HP hanya foto, nama beserta harga, dan tombol jumlah, agar tombol +
+  // terlihat tanpa menggeser tabel. Subtotal ada di Ringkasan Pesanan.
+  const visibleMenuColumns = isMobile
+    ? menuColumns.filter((c) => ["image", "name", "qty"].includes(c.key))
+    : menuColumns;
 
   const orderColumns = [
     {
@@ -223,10 +239,15 @@ const Order = () => {
       </div>
 
       {/* ===== MENU LIST ===== */}
-      <section className="space-y-3">
+      {/* Penanda dipasang setelah menu termuat, agar panduan menunggu barisnya. */}
+      <section
+        data-tour={fetchLoading ? undefined : "member-menu"}
+        className="space-y-3"
+      >
         <h2 className="text-lg font-semibold text-foreground">Pilih Menu</h2>
         <DataTable
-          columns={menuColumns}
+          columns={visibleMenuColumns}
+          minColumnWidth={isMobile ? 96 : 150}
           data={menus}
           loading={fetchLoading}
           emptyMessage="Tidak ada menu tersedia"
@@ -279,7 +300,7 @@ const Order = () => {
       )}
 
       {/* ===== STATUS PESANAN SAYA ===== */}
-      <section className="space-y-3">
+      <section data-tour="member-order-status" className="space-y-3">
         <h2 className="text-lg font-semibold text-foreground">
           Status Pesanan Saya
         </h2>
