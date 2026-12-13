@@ -203,7 +203,23 @@ const Order = () => {
     {
       key: "item_name_snapshot",
       header: "Item",
-      render: (row) => row.item_name_snapshot,
+      render: (row) =>
+        isMobile ? (
+          <div className="flex min-w-0 flex-col">
+            <span className="font-medium">{row.item_name_snapshot}</span>
+            <span className="text-muted-foreground">
+              Jumlah {row.quantity} · {formatCurrency(row.subtotal)}
+            </span>
+            {row.production_status === "cancelled" &&
+              row.cancellation_reason && (
+                <span className="text-muted-foreground">
+                  Alasan: {row.cancellation_reason}
+                </span>
+              )}
+          </div>
+        ) : (
+          row.item_name_snapshot
+        ),
     },
     { key: "quantity", header: "Qty", render: (row) => row.quantity },
     {
@@ -214,6 +230,7 @@ const Order = () => {
     {
       key: "production_status",
       header: "Status",
+      width: isMobile ? "120px" : undefined,
       render: (row) => <StatusBadge status={row.production_status} />,
     },
     {
@@ -223,6 +240,14 @@ const Order = () => {
         row.production_status === "cancelled" ? row.cancellation_reason : "-",
     },
   ];
+
+  // Di HP jumlah, subtotal, dan alasan batal digabung di bawah nama item, agar
+  // status terlihat tanpa menggeser tabel.
+  const visibleOrderColumns = isMobile
+    ? orderColumns.filter((c) =>
+        ["item_name_snapshot", "production_status"].includes(c.key),
+      )
+    : orderColumns;
 
   // ==================== RENDER ====================
   return (
@@ -305,7 +330,8 @@ const Order = () => {
           Status Pesanan Saya
         </h2>
         <DataTable
-          columns={orderColumns}
+          columns={visibleOrderColumns}
+          minColumnWidth={isMobile ? 96 : 150}
           data={myOrders}
           loading={ordersLoading}
           emptyMessage="Belum ada pesanan hari ini."

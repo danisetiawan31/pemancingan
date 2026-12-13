@@ -52,7 +52,7 @@ export default function Leaderboard() {
       try {
         const [profileRes, lbRes] = await Promise.all([
           memberService.getProfile(),
-          memberService.getLeaderboard(50),
+          memberService.getLeaderboard({ per_page: 100 }),
         ]);
         if (profileRes.success) setProfileData(profileRes.data);
         if (lbRes.success) setLeaderboard(lbRes.data?.leaderboard ?? []);
@@ -258,9 +258,11 @@ export default function Leaderboard() {
       <div>
         <div className="flex items-baseline justify-between mb-3">
           <h2 className="text-base font-semibold text-foreground">Klasemen</h2>
-          <span className="text-xs text-muted-foreground">
-            Top 100 member teratas
-          </span>
+          {leaderboard.length > 0 && (
+            <span className="text-xs text-muted-foreground">
+              {leaderboard.length} member teratas
+            </span>
+          )}
         </div>
 
         <DataTable
